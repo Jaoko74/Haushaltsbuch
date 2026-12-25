@@ -1,0 +1,230 @@
+/* RECEIPT-START */
+const STOP_TOKENS=new Set(['STRASSE','MARKT','GMBH','FILIALE','TELEFON','DEUTSCHLAND','KASSE','BELEG','DANKE','WILLKOMMEN','EINKAUF','KUNDENBELEG','RECHNUNG','DATUM','UHRZEIT','STEUER','NUMMER','GESCHAEFT','HANDEL','BON']);
+const STORE_DEFAULT_CAT={aldi:'food',lidl:'food',rewe:'food',edeka:'food',dm:'shopping',rossmann:'shopping'};
+const CAT_RULES=[
+[/tankstelle|\bshell\b|\baral\b|\besso\b|\bjet\b|\bagip\b|totalenergies|diesel|super e10|kraftstoff|zapfs/i,'car'],
+[/apotheke|apotheker/i,'health'],
+[/restaurant|gasthaus|gastst[äa]tte|pizzeria|trattoria|imbiss|mcdonald|burger king|\bkfc\b|\bcaf[eé]\b|bistro|d[öo]ner/i,'restaurant'],
+[/b[äa]ckerei|backhaus|metzger|fleischerei|supermarkt|kaufland|\bpenny\b|\bnorma\b|globus|tegut|nahkauf/i,'food'],
+[/drogerie|m[üu]ller/i,'shopping'],
+[/h&m|\bzara\b|c&a|\bkik\b|takko|deichmann|bekleidung|schuhe/i,'clothes']
+];
+const SUMLIKE=/EUR\s*-?\d{1,3}(?:\.\d{3})*\s?[.,]\s?\d{2}\s*$/i;
+const NOT_ITEM=/\bcard\b|komfort|bet\s?rag|gesa|summe|gesamt|total|zu zahlen|zahlbetrag|endbetrag|betrag|\bbar\b|bargeld|\bec\b|ec-?karte|girocard|\bkarte\b|visa|mastercard|mwst|mw\.?st|\bust\b|steuer|netto|brutto|r[üu]ckgeld|gegeben|kundenbeleg|\btse\b|\bbeleg\b|\bbon\b|datum|uhrzeit|terminal|trace|payback|punkte|ersparnis|bonus|\btel\b|telefon|\bkasse\b|bediener|filiale|ust-?id|www\.|vielen dank/i;
+function normTok(s){return String(s||'').toUpperCase().replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ß/g,'SS').replace(/[^A-Z0-9]/g,'')}
+function tokensOf(s){return String(s||'').toUpperCase().match(/[A-ZÄÖÜ0-9]+/g)||[]}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
+function wordsOf(s){const out=new Set();tokensOf(s).forEach(t=>{if(/^[A-ZÄÖÜ]{4,}$/.test(t)&&!STOP_TOKENS.has(t))out.add(t)});return [...out]}
+function bump(map,key,cat,w){map[key]=map[key]||{};map[key][cat]=(map[key][cat]||0)+w}
+function topEntry(obj){let best=null,total=0;for(const k in obj){total+=obj[k];if(!best||obj[k]>best[1])best=[k,obj[k]]}return best?{key:best[0],count:best[1],total}:null}
+function parseAmounts(line){
+  const clean=line.replace(/\d{1,2}[.,\/-]\s?\d{1,2}[.,\/-]\s?\d{2,4}(?!\d)/g,' ').replace(/\d{1,2}:\d{2}(:\d{2})?/g,' ');
+  const out=[],re=/(-?)\s?(\d{1,3}(?:\.\d{3})+|\d+)\s?[,.]\s?(\d{2})(?!\d)(\s?-)?/g;let m;
+  while((m=re.exec(clean))){
+    const neg=m[1]==='-'||!!m[4];
+    out.push({value:parseFloat(m[2].replace(/\./g,'')+'.'+m[3])*(neg?-1:1),index:m.index,clean});
+  }
+  return out;
+}
+function findDate(lines){
+  const now=new Date(),limit=new Date(now.getFullYear(),now.getMonth(),now.getDate()+2);
+  for(const fourDigits of [true,false]){
+    const re=/(?:^|[^\d])(\d{1,2})[.,\/-]\s?(\d{1,2})[.,\/-]\s?(\d{4}|\d{2})(?!\d)/g;
+    for(const l of lines){let m;re.lastIndex=0;
+      while((m=re.exec(l))){
+        if(fourDigits&&m[3].length!==4)continue;
+        let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;
+        if(d<1||d>31||mo<1||mo>12||y<2000)continue;
+        const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt>limit)continue;
+        return toISO(dt);
+      }}
+  }
+  return null;
+}
+function headerTokens(lines){
+  const seen=new Set(),head=[];
+  for(const l of lines.slice(0,2)){if(parseAmounts(l).length||/summe|gesamt|zu zahlen/i.test(l))break;head.push(l)}
+  tokensOf(head.join(' ')).forEach(t=>{if(/^[A-ZÄÖÜ]{4,}$/.test(t)&&!STOP_TOKENS.has(t))seen.add(t)});
+  return [...seen].slice(0,6);
+}
+function findStore(lines){
+  const head=lines.slice(0,10),headTok=tokensOf(head.join(' ')).map(normTok),allTok=tokensOf(lines.join(' ')).map(normTok),headJoin=normTok(head.join(' ')),first2=tokensOf(lines.slice(0,2).join(' ')).map(normTok);
+  let best=null,bestScore=0;
+  const consider=(id,sc)=>{if(sc>bestScore){best=id;bestScore=sc}};
+  for(const s of stores){
+    const keys=[...new Set([s.name].concat(s.alias||[]).filter(Boolean).map(normTok).filter(k=>k.length>=2))];
+    const multi=/[\s&\-]/.test(s.name||'');
+    for(const k of keys){
+      for(const t of headTok){
+        if(t===k)consider(s.id,k.length<=3?(first2.includes(t)?30+k.length:5):100+k.length);
+        else if(k.length>=5&&((k.length>=6&&t.includes(k))||(Math.abs(t.length-k.length)<=1&&lev(t,k)<=(k.length>=7?2:1))))consider(s.id,99+k.length);
+      }
+      if(k.length>=5&&(multi||k.length>=6)&&headJoin.includes(k))consider(s.id,100+k.length);
+      if(!s.headOnly&&!s.generic){let c=0;for(const t of allTok)if(t===k)c++;if(c)consider(s.id,20+k.length*Math.min(c,4))}
+    }
+  }
+  if(best)return best;
+  for(const t of headerTokens(lines)){
+    const e=learn.alias[t];if(!e)continue;const top=topEntry(e);
+    if(top&&top.count>=2&&top.count/top.total>=0.8&&stores.some(s=>s.id===top.key))return top.key;
+  }
+  return null;
+}
+const BRANDS=['Aral','Shell','Esso','Agip','Kaufland','Penny','Norma','Globus','Tegut','Dehner','Hornbach','Ikea','Action','Tedi','Deichmann','McDonald','Burger King','Subway','Starbucks','TotalEnergies'];
+function looksLikeName(t){
+  const w=t.split(/\s+/).filter(Boolean);if(!w.length)return false;
+  if(!w.some(x=>(x.match(/[A-Za-zÄÖÜäöüß]/g)||[]).length>=4&&/[aeiouäöüAEIOUÄÖÜ]/.test(x)))return false;
+  return w.filter(x=>x.length<=2).length/w.length<=0.4;
+}
+function unknownStoreName(lines){
+  const all=lines.join(' ');
+  for(const b of BRANDS){if(new RegExp('(^|[^A-Za-zÄÖÜäöüß])'+b+'([^A-Za-zÄÖÜäöüß]|$)','i').test(all))return b}
+  return unknownStoreName2(lines);
+}
+function unknownStoreName2(lines){
+  for(const l of lines.slice(0,5)){
+    if(parseAmounts(l).length)break;
+    const t=l.replace(/[^A-Za-zÄÖÜäöüß&.\- ]/g,' ').replace(/\s+/g,' ').trim();
+    if((t.match(/[A-Za-zÄÖÜäöüß]/g)||[]).length>=3&&!NOT_ITEM.test(t)&&!/stra(ß|ss)e|str\./i.test(t)&&looksLikeName(t))return t.slice(0,30);
+  }
+  return '';
+}
+function guessCategory(storeId,fullText,itemsText){
+  const expIds=new Set(categories.filter(c=>c.type==='expense').map(c=>c.id));let id=null;
+  if(storeId&&learn.storeCat[storeId]){const t=topEntry(learn.storeCat[storeId]);if(t)id=t.key}
+  if(!id&&storeId){const sd=storeById(storeId);id=(sd&&sd.cat)||STORE_DEFAULT_CAT[storeId]||null}
+  if(!id){for(const [re,c] of CAT_RULES){if(re.test(fullText)){id=c;break}}}
+  if(!id){
+    const sc={};
+    wordsOf(itemsText).forEach(w=>{const e=learn.word[w];if(!e)return;const tot=Object.values(e).reduce((a,b)=>a+b,0);for(const k in e)sc[k]=(sc[k]||0)+e[k]/tot});
+    const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];if(best&&best[1]>=0.7)id=best[0];
+  }
+  return expIds.has(id)?id:'other-exp';
+}
+const ITEM_RULES=[
+[/shampoo|zahnp|zahnb|dusch|seife|\bdeo\b|windel|tampon|handcreme|k[öo]rperlotion|waschmittel|sp[üu]lmittel|toilettenpapier|taschent[üu]cher|k[üu]chenrolle|rasier|haarsp|mundsp|wattepad|reiniger|geschirrsp|m[üu]llbeutel/i,'shopping'],
+[/vitamin|tabletten|ibuprofen|paracetamol|pflaster|hustensaft|nasenspray/i,'health'],
+[/socken|str[üu]mpf|unterhose|t-?shirt/i,'clothes'],
+[/benzin|diesel|super\s*e\s*\d+|super\s*plus|v-?power|ultimate|adblue|scheibenw|kraftstoff/i,'car']
+];
+function fuelName(n){const m=String(n).match(/(super\s*e\s*\d+|super\s*plus|v-?power(?:\s*diesel)?|ultimate\s*\d*|diesel|adblue)/i);return m?m[1].toLowerCase().replace(/\s+/g,' ').trim().replace(/(^|\s|-)([a-z])/g,(x,a,b)=>a+b.toUpperCase()):n}
+const GARBLED=/^(.*?[A-Za-zÄÖÜäöü]{2,}.*?)\s+([0-9gGiIlLoOsS|]{1,3})\s?[.,]\s?([0-9gGiIlLoOsS|)\]]{1,2})\s*(?:EUR|€)?[\s#*A-Z"”'’.,;:)(\]\[|]*$/;
+function letterCount(s){return (String(s).match(/[A-Za-zÄÖÜäöüß]/g)||[]).length}
+function toTitle(n){if(letterCount(n)>3&&n===n.toUpperCase())return n.toLowerCase().replace(/(^|[\s\-\/])([a-zäöüß])/g,(m,a,b)=>a+b.toUpperCase());return n}
+function cleanName(s){return toTitle(String(s).replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[A-Za-z]?\d{4,}\s+/,'').replace(/\d+\s*[xX*×]\s*$/,'').replace(/^\d{3,}\s+/,'').replace(/\bEUR\b/gi,'').replace(/[\s.:*\-_]+$/,'').replace(/\s+/g,' ').trim())}
+function moneyP(p){const r=Math.round(p*100)/100;return Math.abs(r-p)<0.0005?money(p):p.toLocaleString('de-DE',{minimumFractionDigits:3,maximumFractionDigits:3})+' €'}
+function num(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
+function qtyInfo(str){
+  let m=str.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml)\b\.?\s*[xX*×]\s*(\d{1,3}(?:\.\d{3})*[.,]\d{2,3})\s*(?:€|eur)?\s*(?:\/\s*(kg|g|l|ml))?/i);
+  if(m){
+    const q=parseFloat(m[1].replace(',','.')),p=num(m[3]),unit=m[2].toLowerCase(),per=(m[4]||'').toLowerCase();
+    let total=null;
+    if(!per||per===unit)total=(unit==='kg'||unit==='l'||per===unit)?q*p:null;
+    else if((unit==='g'&&per==='kg')||(unit==='ml'&&per==='l'))total=q/1000*p;
+    const u=per||unit;
+    return {index:m.index,length:m[0].length,total,kind:'weight',note:(nm,val)=>m[1]+' '+unit+' à '+moneyP(p)+'/'+u+(val!=null?' = '+money(val):(total!==null?' = '+money(Math.round(total*100)/100):''))};
+  }
+  const fmtL=v=>(Math.round(v*100)/100).toFixed(2).replace('.',',');
+  m=str.match(/(\d{1,3}[.,]\d{2,3})\s*[lL1I|!]?\s+(\d[.,]\d{3})\s*(?:€|EUR|eur)\s*\/(?!\s*[kKmMgG])/);
+  if(m){const lit=parseFloat(m[1].replace(',','.')),pr=num(m[2]),prs=m[2].replace('.',',');
+    return {index:m.index,length:m[0].length,total:null,kind:'fuel',attach:true,note:(name,val)=>{let l=lit;if(val&&pr>0)l=val/pr;return fmtL(l)+' l à '+prs+' €/l'+(val?' = '+money(val):'')}};}
+  m=str.match(/(\d[.,]\d{3})\s*(?:€|EUR|eur)\s*\/(?!\s*[kKmMgG])/);
+  if(m){const pr=num(m[1]),prs=m[1].replace('.',',');
+    return {index:m.index,length:m[0].length,total:null,kind:'fuel',attach:true,note:(name,val)=>(val&&pr>0?fmtL(val/pr)+' l ':'')+'à '+prs+' €/l'+(val?' = '+money(val):'')};}
+  m=str.match(/(\d{1,2})\s*(?:stk\.?|st\.?)?\s*[xX*×]\s*(\d{1,3}(?:\.\d{3})*[.,]\d{2})\s*(?:€|eur)?/i);
+  if(m){const n=parseInt(m[1],10),p=num(m[2]);return {index:m.index,length:m[0].length,total:n*p,kind:'count',note:(name,val)=>name+' × '+n+' à '+money(p)+' = '+money(val!=null?val:Math.round(n*p*100)/100)}}
+  return null;
+}
+function guessItemCategory(storeId,name,fullText){
+  const expIds=new Set(categories.filter(c=>c.type==='expense').map(c=>c.id));
+  const sc={};
+  wordsOf(name).forEach(w=>{const e=learn.word[w];if(!e)return;const tot=Object.values(e).reduce((a,b)=>a+b,0);for(const k in e)sc[k]=(sc[k]||0)+e[k]/tot});
+  const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];
+  if(best&&best[1]>=0.7&&expIds.has(best[0]))return best[0];
+  for(const [re,c] of ITEM_RULES){if(re.test(name)&&expIds.has(c))return c}
+  return guessCategory(storeId,fullText,'');
+}
+function parseReceipt(text){
+  const lines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim().replace(/^[|!\/\\'‘’`´:;.,\s]+/,'').replace(/[|!\\'‘’`´{};\s]+$/,'').replace(/^[a-z]\s+(?=\S)/,'')).filter(Boolean);
+  const STRONG=/summe|gesamtbetrag|gesamt|total|zu zahlen|zahlbetrag|endbetrag|bet\s?rag/i,WEAK=/zwischen|mwst|mw\.?st|\bust\b|steuer|netto|brutto|gegeben|r[üu]ckgeld|\bbar\b|\bec\b|karte/i;
+  let total=null,totalIdx=-1,totalFound=false;
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i];if(!(STRONG.test(l)||SUMLIKE.test(l))||WEAK.test(l))continue;
+    let a=parseAmounts(l);if(!a.length&&lines[i+1])a=parseAmounts(lines[i+1]);
+    if(a.length&&a[a.length-1].value>0){total=a[a.length-1].value;totalIdx=i;totalFound=true;break}
+  }
+  const items=[];let pending=null,prevPlain=null;
+  const addNote=(it,t)=>{it.note=it.note?it.note+'\n'+t:t};
+  lines.slice(0,totalIdx>=0?totalIdx:lines.length).forEach(l=>{
+    if(NOT_ITEM.test(l)||SUMLIKE.test(l)){prevPlain=null;return}
+    const a=parseAmounts(l);
+    if(!a.length){
+      const fq=qtyInfo(l);
+      if(fq&&fq.attach){const pv=items[items.length-1];if(pv&&!pv.note){if(pv.value===null)pv.qnote=fq.note;else pv.note=fq.note(pv.name,pv.value)}prevPlain=null;return}
+      const gm=l.match(GARBLED);
+      if(gm&&totalFound&&letterCount(gm[1])>=2&&!prevPlain){items.push({name:fuelName(cleanName(gm[1])),value:null,note:'',garbled:{i:gm[2],d:gm[3]}});prevPlain=null;return}
+      prevPlain=letterCount(l)>=3?cleanName(l):null;return}
+    const last=a[a.length-1],clean=last.clean;
+    const um=clean.match(/^\s*(\d{1,3}(?:\.\d{3})*[.,]\s?\d{2})\s*(?:€|eur)?\s*\/\s*(stk\.?|st\.?|kg|l)\b/i);
+    if(um&&prevPlain){
+      const pm=prevPlain.match(/^(\d+(?:[.,]\d+)?)\s*(stk\.?|st\.?|x|kg|g|l)\s+(.+)$/i),unit=num(um[1]);
+      let nm=prevPlain,n=null,u='stk';
+      if(pm){n=parseFloat(pm[1].replace(',','.'));u=pm[2].toLowerCase();nm=cleanName(pm[3])}
+      const val=a.length>=2?Math.round(last.value*100)/100:Math.round((n?n*unit:unit)*100)/100;
+      let note='';
+      if(n)note=(u.startsWith('st')||u==='x')?nm+' × '+n+' à '+money(unit)+' = '+money(val):pm[1]+' '+u+' à '+money(unit)+'/'+um[2].toLowerCase()+' = '+money(val);
+      items.push({name:nm,value:val,note});prevPlain=null;pending=null;return;
+    }
+    const q=qtyInfo(clean);
+    const nameSrc=q?clean.slice(0,q.index):clean.slice(0,last.index),name=cleanName(nameSrc);
+    let value=last.value;
+    if(q&&last.index>=q.index&&last.index<q.index+q.length&&q.total!==null)value=Math.round(q.total*100)/100;
+    if(letterCount(name)<2||(q&&q.attach)){
+      if(q){
+        if(q.attach&&prevPlain&&prevPlain.length){if(totalFound)items.push({name:fuelName(prevPlain),value:null,note:'',garbled:{i:'',d:''},qnote:q.note})}
+        else if(prevPlain&&prevPlain.length){items.push({name:prevPlain,value:a.length>1&&!(last.index>=q.index&&last.index<q.index+q.length)?last.value:Math.round((q.total||last.value)*100)/100,note:q.note(prevPlain)})}
+        else{
+          const prev=items[items.length-1];
+          if(prev&&!prev.note&&(prev.value===null||q.total===null||Math.abs(prev.value-q.total)<=0.06)){if(prev.value===null)prev.qnote=q.note;else prev.note=q.note(prev.name,prev.value)}
+          else pending=q;
+        }
+      }
+      prevPlain=null;return;
+    }
+    const it={name:fuelName(name),value:Math.round(value*100)/100,note:''};
+    if(q)it.note=q.note(name,it.value);
+    else if(pending&&(pending.total===null||Math.abs(it.value-pending.total)<=0.06)){it.note=pending.note(name,it.value)}
+    pending=null;
+    if(it.value<0&&items.length&&items[items.length-1].value!==null){const prev=items[items.length-1];prev.value=Math.round((prev.value+it.value)*100)/100;addNote(prev,name+' '+money(it.value));prevPlain=null;return}
+    items.push(it);prevPlain=null;
+  });
+  const gar=items.filter(x=>x.garbled);
+  if(gar.length){
+    if(total!==null&&gar.length===1){
+      const g=gar[0],others=items.filter(x=>x!==g).reduce((a,x)=>a+x.value,0),need=Math.round((total-others)*100)/100,ns=need.toFixed(2),ip=ns.split('.')[0],dp=ns.split('.')[1];
+      let ok=need>0&&(g.garbled.i===''||g.garbled.i.length===ip.length);
+      if(ok&&g.garbled.i!=='')for(let k=0;k<ip.length;k++){const c=g.garbled.i[k];if(/\d/.test(c)&&c!==ip[k])ok=false}
+      if(ok&&g.garbled.d!==''){const dg=g.garbled.d;for(let k=0;k<dg.length&&k<2;k++){const c=dg[k];if(/\d/.test(c)&&c!==dp[k])ok=false}}
+      if(ok){g.value=need;delete g.garbled;if(g.qnote){g.note=g.qnote(g.name,g.value);delete g.qnote}}
+    }
+    for(let k=items.length-1;k>=0;k--)if(items[k].garbled)items.splice(k,1);
+  }
+  if(total!==null&&items.length>1){
+    const sm=Math.round(items.reduce((x,i)=>x+i.value,0)*100)/100;
+    if(Math.abs(sm-total)>0.02){for(let k=items.length-1;k>=0;k--){if(Math.abs(items[k].value-total)<0.005&&Math.abs(sm-items[k].value-total)<0.02){items.splice(k,1);break}}}
+  }
+  const itemsSum=Math.round(items.reduce((s,i)=>s+i.value,0)*100)/100;
+  const warnings=[];
+  if(total===null){
+    if(items.length&&itemsSum>0){total=itemsSum;warnings.push('Die Endsumme wurde nicht erkannt. Der Betrag ist die Summe der erkannten Positionen.')}
+    else{const all=lines.filter(l=>!/gegeben|r[üu]ckgeld|\bbar\b|\bec\b|karte/i.test(l)).flatMap(l=>parseAmounts(l).map(x=>x.value));if(all.length){total=Math.max(...all);warnings.push('Die Endsumme wurde nicht eindeutig erkannt. Bitte den Betrag prüfen.')}}
+  }else if(items.length&&Math.abs(itemsSum-total)>0.02){
+    warnings.push('Die erkannten Positionen ergeben '+money(itemsSum)+', die Endsumme ist '+money(total)+'. Es fehlen oder stimmen evtl. einzelne Positionen.');
+  }
+  const storeId=findStore(lines);
+  items.forEach(it=>{it.raw=it.name;const k=normTok(it.name);if(learn.name&&learn.name[k])it.name=learn.name[k]});
+  items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '))});
+  const itemsText=items.map(i=>i.name).join(' '),categoryId=guessCategory(storeId,lines.join(' '),itemsText);
+  return {itemsSum,totalFound,lines,storeId,unknownStore:storeId?'':unknownStoreName(lines),total,date:findDate(lines),items,categoryId,header:headerTokens(lines),warnings};
+}
+/* RECEIPT-END */

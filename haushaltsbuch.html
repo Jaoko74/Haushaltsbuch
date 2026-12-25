@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Haushaltsbuch">
+<title>Mein Haushaltsbuch</title>
+<script>
+window.addEventListener('error',function(e){try{var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#fff0ef;color:#a02020;border:1px solid #e45454;border-radius:12px;padding:10px;font:12px sans-serif';(document.body||document.documentElement).appendChild(b)}b.textContent='Fehler: '+(e.message||'unbekannt')+' (Zeile '+e.lineno+')'}catch(x){}});
+</script>
+<link rel="stylesheet" href="styles.css?v=10">
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div><div class="brand">Mein Haushaltsbuch</div><div class="sub" id="todayLabel"></div></div>
+  <button class="secondary" onclick="showView('settings')">⚙️</button>
+</header>
+
+<section id="calendarView" class="view active">
+  <div class="monthnav">
+    <button class="navbtn" onclick="changeMonth(-1)">‹</button>
+    <div class="monthname" id="calendarMonth"></div>
+    <button class="navbtn" onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="card">
+    <div class="summarygrid">
+      <div class="sum exp"><small>Ausgaben im Monat</small><strong id="monthExpense">0,00 €</strong></div>
+      <div class="sum inc"><small>Einnahmen im Monat</small><strong id="monthIncome">0,00 €</strong></div>
+    </div>
+    <div class="balance" id="monthBalanceBox"><span>Monatssaldo</span><strong id="monthBalance">0,00 €</strong></div>
+  </div>
+  <div class="card"><div class="calendar" id="calendar"></div><div class="hint">Die farbigen Punkte zeigen Buchungen an diesem Tag.</div></div>
+  <div class="card">
+    <div class="dayfocus"><div class="focuswrap"><strong id="focusDate"></strong><span id="todayTag" class="todaytag hidden">Heute</span></div><button class="todaybtn" onclick="goToday()">Heute anzeigen</button></div>
+    <div class="summarygrid daystats">
+      <div class="sum exp"><small>Ausgaben an diesem Tag</small><strong id="dayExpense">0,00 €</strong></div>
+      <div class="sum inc"><small>Einnahmen an diesem Tag</small><strong id="dayIncome">0,00 €</strong></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sectionhead"><h2 id="selectedDateTitle">Buchungen</h2><button class="primary" style="padding:9px 12px;font-size:12px" onclick="openAddForSelected()">＋ Eintragen</button></div>
+    <div id="dayEntries"></div>
+  </div>
+</section>
+
+<section id="addView" class="view">
+  <div class="sectionhead"><h2 id="formTitle">Neue Buchung</h2></div>
+  <div class="card">
+    <div class="sectionhead"><h2>📷 Kassenzettel scannen</h2></div>
+    <button class="primary full" onclick="document.getElementById('receiptFile').click()">Foto aufnehmen oder auswählen</button>
+    <input id="receiptFile" class="hidden" type="file" accept="image/*" onchange="scanReceipt(event)">
+    <div id="scanStatus" class="scanstatus hidden"></div>
+    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 10)</p>
+  </div>
+  <div id="posCard" class="card hidden">
+    <div class="sectionhead"><h2>Erkannte Positionen</h2></div>
+    <label for="posStore">Einkaufsort (für alle Positionen)</label><select id="posStore"></select>
+    <label for="posDate">Datum</label><input id="posDate" type="date">
+    <div id="posList"></div>
+    <button class="secondary full" style="margin-top:12px" onclick="addPosition()">＋ Position hinzufügen</button>
+    <div class="posum" id="posSum"></div>
+    <button id="posSaveBtn" class="primary full" style="margin-top:14px" onclick="saveScan()">Alle Positionen speichern</button>
+    <button class="secondary full" style="margin-top:8px" onclick="scanAsSingle()">Stattdessen als eine Buchung speichern</button>
+    <button class="secondary full" style="margin-top:8px" onclick="cancelScan()">Verwerfen</button>
+  </div>
+  <div class="card" id="formCard">
+    <div class="typepick">
+      <button id="expenseType" class="active" data-type="expense" onclick="setType('expense')">− Ausgabe</button>
+      <button id="incomeType" data-type="income" onclick="setType('income')">＋ Einnahme</button>
+    </div>
+    <label for="amount">Betrag in Euro</label><input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="z. B. 24,50">
+    <label for="store">Einkaufsort / Geschäft</label><select id="store"></select>
+    <label for="category">Kategorie</label><select id="category"></select>
+    <label for="title">Bezeichnung</label><input id="title" placeholder="z. B. Wocheneinkauf">
+    <label for="date">Datum</label><input id="date" type="date">
+    <label for="notes">Ausführliche Anmerkungen</label><textarea id="notes" rows="8" placeholder="Wofür war die Ausgabe oder Einnahme? Hier kannst du ausführlich schreiben."></textarea>
+    <button class="primary full" style="margin-top:16px" onclick="saveEntry()">Buchung speichern</button>
+    <button id="cancelEdit" class="secondary full hidden" style="margin-top:8px" onclick="resetForm()">Bearbeitung abbrechen</button>
+  </div>
+</section>
+
+<section id="statsView" class="view">
+  <div class="sectionhead"><h2>Monatsauswertung</h2></div>
+  <div class="card">
+    <label for="statsMonth">Monat auswählen</label><input id="statsMonth" type="month" onchange="renderStats()">
+    <div class="summarygrid" style="margin-top:13px">
+      <div class="sum exp"><small>Ausgaben</small><strong id="statsExpense">0,00 €</strong></div>
+      <div class="sum inc"><small>Einnahmen</small><strong id="statsIncome">0,00 €</strong></div>
+    </div>
+    <div class="balance"><span>Monatssaldo</span><strong id="statsBalance">0,00 €</strong></div>
+  </div>
+  <div class="card">
+    <div class="sectionhead"><h2>Ausgaben nach Kategorie</h2></div>
+    <div class="charttoggle"><button id="pieBtn" class="active" onclick="setChart('pie')">Kuchendiagramm</button><button id="barBtn" onclick="setChart('bar')">Balkendiagramm</button></div>
+    <div class="chartwrap"><canvas id="chart" width="600" height="470"></canvas></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="card"><div class="sectionhead"><h2>Kategorien im Detail</h2></div><div id="statsDetails"></div></div>
+</section>
+
+<section id="settingsView" class="view">
+  <div class="sectionhead"><h2>Verwaltung</h2></div>
+  <div class="card">
+    <div class="sectionhead"><h2>Eigenen Einkaufsort hinzufügen</h2></div>
+    <label for="newStoreName">Name des Geschäfts</label><input id="newStoreName" placeholder="z. B. Bäckerei Müller">
+    <div class="row">
+      <div><label for="newStoreIcon">Symbol</label><input id="newStoreIcon" maxlength="4" placeholder="🏪"></div>
+      <div><label for="newStoreColor">Farbe</label><input id="newStoreColor" type="color" value="#3478f6" style="height:44px;padding:5px"></div>
+    </div>
+    <button class="primary full" style="margin-top:14px" onclick="addStore()">Einkaufsort hinzufügen</button>
+  </div>
+  <div class="card">
+    <div class="sectionhead"><h2>Logos der Einkaufsorte</h2></div>
+    <button id="webLogoBtn" class="secondary full" onclick="toggleWebLogos()">Original-Logos aus dem Internet: EIN</button>
+    <button class="secondary full" style="margin-top:8px" onclick="resetLogoCache()">Website-Symbole neu prüfen</button>
+    <p class="hint">Die App zeigt die Website-Symbole der Firmen. Sie werden über den Favicon-Dienst von Google geladen, dabei werden nur die Internetadressen der Firmen abgefragt, keine Buchungsdaten. Es werden nur scharfe Symbole verwendet. Ohne Internet oder wenn kein ausreichend großes Symbol gefunden wird, erscheint ein Symbol in Markenfarben. Tippe in der Liste auf ein Logo, um ein eigenes Bild zu wählen.</p>
+    <input id="logoFile" class="hidden" type="file" accept="image/*" onchange="onLogoFile(event)">
+  </div>
+  <div class="card"><div class="sectionhead"><h2>Meine Einkaufsorte</h2></div><div class="storegrid" id="storeList"></div></div>
+  <div class="card">
+    <div class="sectionhead"><h2>Eigene Kategorie hinzufügen</h2></div>
+    <label for="newCatName">Name</label><input id="newCatName" placeholder="z. B. Haustiere">
+    <div class="row">
+      <div><label for="newCatType">Art</label><select id="newCatType"><option value="expense">Ausgabe</option><option value="income">Einnahme</option></select></div>
+      <div><label for="newCatIcon">Symbol</label><input id="newCatIcon" maxlength="4" placeholder="🐾"></div>
+    </div>
+    <label for="newCatColor">Farbe</label><input id="newCatColor" type="color" value="#e7b832" style="height:44px;padding:5px">
+    <button class="primary full" style="margin-top:14px" onclick="addCategory()">Kategorie hinzufügen</button>
+  </div>
+  <div class="card"><div class="sectionhead"><h2>Ausgabekategorien</h2></div><div class="categorygrid" id="expenseCategories"></div></div>
+  <div class="card"><div class="sectionhead"><h2>Einnahmekategorien</h2></div><div class="categorygrid" id="incomeCategories"></div></div>
+  <div class="card">
+    <div class="sectionhead"><h2>Kassenzettel-Lernen</h2></div>
+    <div class="hint" id="learnInfo"></div>
+    <div class="hint" id="versionInfo">Version: Scan-Skript nicht geladen</div>
+    <button class="secondary full" style="margin-top:10px" onclick="resetLearning()">Gelerntes zurücksetzen</button>
+  </div>
+  <div class="card">
+    <div class="sectionhead"><h2>Datensicherung</h2></div>
+    <button class="primary full" onclick="exportData()">Backup speichern</button>
+    <button class="secondary full" style="margin-top:8px" onclick="document.getElementById('importFile').click()">Backup laden</button>
+    <input id="importFile" class="hidden" type="file" accept=".json,application/json" onchange="importData(event)">
+    <p class="hint">Die Daten werden lokal auf diesem Gerät gespeichert. Lege regelmäßig eine Sicherungsdatei in iCloud Drive ab. GitHub erhält keine Buchungsdaten.</p>
+  </div>
+</section>
+</div>
+
+<nav class="tabs"><div class="tabrow">
+  <button class="tab active" data-view="calendar" onclick="showView('calendar')"><span class="ico">▦</span>Kalender</button>
+  <button class="tab" data-view="add" onclick="showView('add')"><span class="ico">＋</span>Buchen</button>
+  <button class="tab" data-view="stats" onclick="showView('stats')"><span class="ico">◔</span>Statistik</button>
+  <button class="tab" data-view="settings" onclick="showView('settings')"><span class="ico">⚙</span>Verwaltung</button>
+</div></nav>
+
+<script src="scan.js?v=10"></script>
+<script src="scan-image.js?v=10"></script>
+<script src="scan-ui.js?v=10"></script>
+<script src="categories.js?v=10"></script>
+<script src="stores.js?v=10"></script>
+<script src="stats.js?v=10"></script>
+<script src="app.js?v=10"></script>
+</body>
+</html>
