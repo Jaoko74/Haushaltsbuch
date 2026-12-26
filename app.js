@@ -37,12 +37,17 @@ function showView(name){
   if(name==='stats')renderStats();if(name==='settings'){renderCategories();renderStores();callScan('renderLearnInfo')}
   if(name==='add'){populateCategorySelect();populateStoreSelect()}document.querySelector('.app').scrollTop=0;
 }
+function openPicker(i){try{i.showPicker()}catch(e){}}
+function monthTitle(key){return new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(parseDate(key+'-01'))}
+function pickCalendarMonth(v){if(v){viewMonth=parseDate(v+'-01');selectedDate=null}renderCalendar()}
+function changeStatsMonth(delta){const el=document.getElementById('statsMonth'),d=parseDate((el.value||monthKey(toISO(new Date())))+'-01');el.value=monthKey(toISO(new Date(d.getFullYear(),d.getMonth()+delta,1)));renderStats()}
 function changeMonth(delta){viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+delta,1);selectedDate=null;renderCalendar()}
 function goToday(){const now=new Date();selectedDate=toISO(now);viewMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar()}
 function renderAll(){renderCalendar();populateCategorySelect();populateStoreSelect();renderCategories();renderStats();callScan('renderLearnInfo')}
 function renderCalendar(){
   const y=viewMonth.getFullYear(),m=viewMonth.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate();
   document.getElementById('calendarMonth').textContent=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(viewMonth);
+  document.getElementById('calMonth').value=monthKey(toISO(viewMonth));
   const prefix=`${y}-${String(m+1).padStart(2,'0')}`,monthEntries=entries.filter(e=>monthKey(e.date)===prefix);
   const monthExpense=sum(monthEntries,'expense'),monthIncome=sum(monthEntries,'income'),monthBalance=monthIncome-monthExpense;
   document.getElementById('monthExpense').textContent=money(monthExpense);document.getElementById('monthIncome').textContent=money(monthIncome);document.getElementById('monthBalance').textContent=money(monthBalance);
@@ -73,7 +78,7 @@ function renderDayEntries(){
     box.innerHTML='<div class="empty"><div class="emoji">👆</div>Tippe im Kalender auf einen Tag, um seine Buchungen zu sehen.</div>';return;
   }
   const list=entries.filter(e=>e.date===selectedDate).sort((a,b)=>Number(b.id)-Number(a.id));
-  document.getElementById('selectedDateTitle').innerHTML='Buchungen am <span class="nowrap">'+fmtDate(selectedDate)+'</span>';
+  document.getElementById('selectedDateTitle').innerHTML='Buchungen am <span class="nowrap">'+new Intl.DateTimeFormat('de-DE',{weekday:'long'}).format(parseDate(selectedDate))+fmtDate(selectedDate).slice(2)+'</span>';
   document.getElementById('focusDate').textContent=fmtDate(selectedDate);
   tag.classList.toggle('hidden',selectedDate!==toISO(new Date()));
   document.getElementById('dayExpense').textContent=money(sum(list,'expense'));document.getElementById('dayIncome').textContent=money(sum(list,'income'));
@@ -166,7 +171,7 @@ function resetLogoCache(){
     box.querySelector('i').style.width=Math.round(n/list.length*100)+'%';
     const late=Date.now()-start>60000;
     if(n===list.length||late){clearInterval(logoTimer);btn.disabled=false;
-      box.firstChild.textContent=(late&&n<list.length?'Abgebrochen. ':'Fertig: ')+found+' Original-Symbole gefunden, '+(n-found)+' ohne scharfes Symbol.'}
+      box.firstChild.textContent=(late&&n<list.length?'Abgebrochen. ':'Fertig: ')+found+' Original-Symbole gefunden, '+(n-found)+' ohne scharfes Symbol.';setTimeout(()=>{if(!btn.disabled)box.remove()},2500)}
   },200);
 }
 function lumaOf(hex){const h=String(hex||'#888888').replace('#',''),f=h.length===3?h.split('').map(c=>c+c).join(''):h,n=parseInt(f,16);return (((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/255000}

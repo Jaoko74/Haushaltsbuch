@@ -64,6 +64,7 @@ function statsAccordion(d,expenses,sub){
 }
 function renderStats(){
   const key=document.getElementById('statsMonth').value||monthKey(toISO(new Date()));
+  document.getElementById('statsMonth').value=key;document.getElementById('statsMonthName').textContent=monthTitle(key);
   const list=entries.filter(e=>monthKey(e.date)===key),exp=list.filter(e=>e.type==='expense');
   const expenses=sum(list,'expense'),income=sum(list,'income');
   document.getElementById('statsExpense').textContent=money(expenses);

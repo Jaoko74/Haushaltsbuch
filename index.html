@@ -10,7 +10,7 @@
 <script>
 window.addEventListener('error',function(e){try{var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#fff0ef;color:#a02020;border:1px solid #e45454;border-radius:12px;padding:10px;font:12px sans-serif';(document.body||document.documentElement).appendChild(b)}b.textContent='Fehler: '+(e.message||'unbekannt')+' (Zeile '+e.lineno+')'}catch(x){}});
 </script>
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 <div class="app">
@@ -22,7 +22,7 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
 <section id="calendarView" class="view active">
   <div class="monthnav">
     <button class="navbtn" onclick="changeMonth(-1)">‹</button>
-    <div class="monthname" id="calendarMonth"></div>
+    <div class="monthpick"><span class="monthname" id="calendarMonth"></span><span class="pickmark">▾</span><input id="calMonth" type="month" aria-label="Monat auswählen" onclick="openPicker(this)" onchange="pickCalendarMonth(this.value)"></div>
     <button class="navbtn" onclick="changeMonth(1)">›</button>
   </div>
   <div class="card">
@@ -53,7 +53,7 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
     <button class="primary full" onclick="document.getElementById('receiptFile').click()">Foto aufnehmen oder auswählen</button>
     <input id="receiptFile" class="hidden" type="file" accept="image/*" onchange="scanReceipt(event)">
     <div id="scanStatus" class="scanstatus hidden"></div>
-    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 15)</p>
+    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 16)</p>
   </div>
   <div id="posCard" class="card hidden">
     <div class="sectionhead"><h2>Erkannte Positionen</h2></div>
@@ -84,9 +84,13 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
 
 <section id="statsView" class="view">
   <div class="sectionhead"><h2>Monatsauswertung</h2></div>
+  <div class="monthnav">
+    <button class="navbtn" onclick="changeStatsMonth(-1)">‹</button>
+    <div class="monthpick"><span class="monthname" id="statsMonthName"></span><span class="pickmark">▾</span><input id="statsMonth" type="month" aria-label="Monat auswählen" onclick="openPicker(this)" onchange="renderStats()"></div>
+    <button class="navbtn" onclick="changeStatsMonth(1)">›</button>
+  </div>
   <div class="card">
-    <label for="statsMonth">Monat auswählen</label><input id="statsMonth" type="month" onchange="renderStats()">
-    <div class="summarygrid" style="margin-top:13px">
+    <div class="summarygrid">
       <div class="sum exp"><small>Ausgaben</small><strong id="statsExpense">0,00€</strong></div>
       <div class="sum inc"><small>Einnahmen</small><strong id="statsIncome">0,00€</strong></div>
     </div>
@@ -157,12 +161,12 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
   <button class="tab" data-view="settings" onclick="showView('settings')"><span class="ico">⚙</span>Verwaltung</button>
 </div></nav>
 
-<script src="scan.js?v=15"></script>
-<script src="scan-image.js?v=15"></script>
-<script src="scan-ui.js?v=15"></script>
-<script src="categories.js?v=15"></script>
-<script src="stores.js?v=15"></script>
-<script src="stats.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="scan.js?v=16"></script>
+<script src="scan-image.js?v=16"></script>
+<script src="scan-ui.js?v=16"></script>
+<script src="categories.js?v=16"></script>
+<script src="stores.js?v=16"></script>
+<script src="stats.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
