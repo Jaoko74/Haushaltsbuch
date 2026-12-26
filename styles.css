@@ -81,6 +81,10 @@ textarea{min-height:150px;resize:vertical;line-height:1.5}.row{display:grid;grid
 /* Aufklappbare Kategorien in der Monatsauswertung */
 .stats-category{border-bottom:1px solid var(--line)}
 .stats-category:last-child{border-bottom:0}
+.stats-category.sub .stats-category-button{padding:9px 0}
+.stats-category.sub .stats-category-name{font-size:14px}
+.stats-category.sub .stats-category-total{font-size:14px}
+.stats-category.sub .caticon{width:34px;height:34px;font-size:16px;border-radius:11px}
 .stats-category-button{width:100%;display:grid;grid-template-columns:42px minmax(0,1fr) auto 22px;align-items:center;gap:10px;padding:13px 0;background:transparent;color:var(--ink);text-align:left}
 .stats-category-button .caticon{width:42px;height:42px;border-radius:14px;font-size:20px}
 .stats-category-name{font-size:17px;font-weight:800;line-height:1.25}
