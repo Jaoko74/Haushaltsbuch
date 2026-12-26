@@ -1,6 +1,6 @@
 :root{--bg:#f4f5f9;--card:#fff;--ink:#20212a;--muted:#777b89;--line:#e8e9ef;--blue:#3478f6;--green:#159b68;--red:#e45454;--shadow:0 5px 20px rgba(27,35,60,.055)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
 .app{flex:1;min-height:0;width:100%;max-width:680px;margin:0 auto;padding:16px 15px 25px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .top{display:flex;align-items:center;justify-content:space-between;margin:5px 2px 17px}
@@ -55,7 +55,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
 .tab .ico{display:block;font-size:20px;margin-bottom:3px}.tab.active{color:var(--blue);background:#eef4ff}
 .view{display:none}.view.active{display:block}
 label{display:block;font-size:12px;font-weight:700;color:#626675;margin:13px 0 6px}
-input,select,textarea{width:100%;border:1px solid var(--line);background:#fbfbfd;border-radius:11px;padding:12px;color:var(--ink);font-size:15px;outline:none}
+input,select,textarea{width:100%;border:1px solid var(--line);background:#fbfbfd;border-radius:11px;padding:12px;color:var(--ink);font-size:16px;outline:none}
 textarea{min-height:150px;resize:vertical;line-height:1.5}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .typepick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .typepick button{padding:12px;border-radius:12px;background:#f1f2f6;color:#555;font-weight:700}
@@ -111,7 +111,7 @@ textarea{min-height:150px;resize:vertical;line-height:1.5}.row{display:grid;grid
 .posrow{border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px;background:#fcfcfe}
 .postop{display:grid;grid-template-columns:minmax(0,1fr) 90px 34px;gap:8px;align-items:center}
 .posbottom{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
-.posrow input,.posrow select{padding:10px;font-size:14px;border-radius:10px}
+.posrow input,.posrow select{padding:10px;font-size:16px;border-radius:10px}
 .posdel{width:34px;height:34px;border-radius:10px;background:#fff0ef;color:#c43e3e;font-size:20px;line-height:1;padding:0}
 .posum{margin-top:12px;padding:11px 12px;border-radius:12px;background:#f2f5ff;font-size:13px;font-weight:650;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .posum .diff{color:#c43e3e}

@@ -272,4 +272,5 @@ function importData(event){
   reader.readAsText(file);
 }
 
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))window.scrollTo(0,0)},100));
 init();
