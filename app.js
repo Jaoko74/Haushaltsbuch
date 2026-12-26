@@ -150,7 +150,25 @@ const LOGO_CACHE_KEY='haushaltsbuch_logocache_v1';
 let logoCache=(()=>{try{return JSON.parse(localStorage.getItem(LOGO_CACHE_KEY)||'{}')||{}}catch(e){return {}}})();
 function saveLogoCache(){try{localStorage.setItem(LOGO_CACHE_KEY,JSON.stringify(logoCache))}catch(e){}}
 function logoCandidates(sh){const out=[];[sh.domain].concat(sh.alt||[]).filter(Boolean).forEach(d=>{out.push(d);if(!/^www/.test(d))out.push('www.'+d)});return [...new Set(out)]}
-function resetLogoCache(){logoCache={};saveLogoCache();renderStores();renderCalendar()}
+let logoTimer=null;
+function resetLogoCache(){
+  const btn=document.querySelector('[onclick="resetLogoCache()"]');
+  let box=document.getElementById('logoProgress');
+  if(!box){box=document.createElement('div');box.id='logoProgress';box.className='scanstatus';btn.after(box)}
+  logoCache={};saveLogoCache();renderStores();renderCalendar();
+  const list=settings.webLogos?stores.filter(s=>s.domain&&!s.logo):[];
+  if(!list.length){box.textContent='Nichts zu prüfen.';return}
+  box.innerHTML='<div></div><div class="progress"><i></i></div>';btn.disabled=true;
+  const start=Date.now();clearInterval(logoTimer);
+  logoTimer=setInterval(()=>{
+    const done=list.filter(s=>logoCache[s.id]),n=done.length,found=done.filter(s=>logoCache[s.id].d).length;
+    box.firstChild.textContent='Symbole werden geprüft: '+n+' von '+list.length;
+    box.querySelector('i').style.width=Math.round(n/list.length*100)+'%';
+    const late=Date.now()-start>60000;
+    if(n===list.length||late){clearInterval(logoTimer);btn.disabled=false;
+      box.firstChild.textContent=(late&&n<list.length?'Abgebrochen. ':'Fertig: ')+found+' Original-Symbole gefunden, '+(n-found)+' ohne scharfes Symbol.'}
+  },200);
+}
 function lumaOf(hex){const h=String(hex||'#888888').replace('#',''),f=h.length===3?h.split('').map(c=>c+c).join(''):h,n=parseInt(f,16);return (((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/255000}
 function storeLogo(sh,size){
   const box=document.createElement('div');box.className='storelogo';
