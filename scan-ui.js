@@ -18,7 +18,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 12 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 13 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -115,7 +115,7 @@ function posRow(it){
   const del=document.createElement('button');del.type='button';del.className='posdel';del.textContent='×';del.setAttribute('aria-label','Position entfernen');
   del.onclick=()=>{scanItems.splice(scanItems.indexOf(it),1);renderPositions()};
   const sel=document.createElement('select');sel.setAttribute('aria-label','Kategorie');
-  categories.filter(c=>c.type==='expense').forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.icon+' '+c.name;sel.append(o)});
+  fillCategorySelect(sel,'expense');
   sel.value=it.categoryId;sel.onchange=()=>{it.categoryId=sel.value};
   const note=document.createElement('input');note.value=it.note||'';note.placeholder='Anmerkung, z. B. 2kg';note.setAttribute('aria-label','Anmerkung');note.oninput=()=>{it.note=note.value};
   topRow.append(name,amt,del);bottomRow.append(sel,note);row.append(topRow,bottomRow);return row;
@@ -129,8 +129,7 @@ function updatePosSum(){
   if(btn)btn.textContent=scanItems.length===1?'Position speichern':'Alle '+scanItems.length+' Positionen speichern';
 }
 function addPosition(){
-  const first=categories.find(c=>c.type==='expense');
-  scanItems.push({name:'',raw:'',amount:'',categoryId:first?first.id:'other-exp',note:'',guessCat:null});renderPositions();
+  scanItems.push({name:'',raw:'',amount:'',categoryId:'food',note:'',guessCat:null});renderPositions();
   const inputs=document.querySelectorAll('#posList .posrow .postop input');if(inputs.length){const el=inputs[inputs.length-2];if(el&&el.focus)el.focus()}
 }
 function saveScan(){

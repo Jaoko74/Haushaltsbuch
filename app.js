@@ -2,7 +2,7 @@ const STORAGE_KEY='mein_haushaltsbuch_v2';
 const LEGACY_KEY='mein_haushaltsbuch_v1';
 function readSaved(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')}catch(e){return null}}
 function mergeById(defaults,saved){const merged=new Map();(defaults||[]).forEach(item=>{if(item&&item.id)merged.set(item.id,{...item})});(saved||[]).forEach(item=>{if(item&&item.id)merged.set(item.id,{...item})});return [...merged.values()]}
-function loadCategories(){const x=readSaved();const saved=x&&Array.isArray(x.categories)?x.categories:[];return mergeById(DEFAULT_CATEGORIES,saved)}
+function loadCategories(){const x=readSaved();const saved=x&&Array.isArray(x.categories)?x.categories:[];return mergeCategories(DEFAULT_CATEGORIES,saved)}
 function loadEntries(){
   const x=readSaved();if(x&&Array.isArray(x.entries))return x.entries;
   try{const old=JSON.parse(localStorage.getItem(LEGACY_KEY)||'[]');if(Array.isArray(old))return old.map((e,i)=>({id:e.id||Date.now()+i,type:e.type||'expense',amount:Number(e.amount)||0,categoryId:e.categoryId||'other-exp',title:e.title||e.place||'Einkauf',date:e.date||toISO(new Date()),notes:e.notes||'',storeId:e.storeId||''}))}catch(e){}
@@ -16,7 +16,7 @@ function loadSettings(){const x=readSaved(),st=x&&x.settings;return {webLogos:st
 let scanMeta=null;
 let categories=loadCategories(),entries=loadEntries(),stores=loadStores(),learn=loadLearn(),settings=loadSettings();
 let viewMonth=new Date(),selectedDate=toISO(new Date()),formType='expense',editingId=null,chartType='pie';
-function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,entries,categories,stores,learn,settings}))}
+function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings}))}
 function toISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function money(n){return Number(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'}).replace(/\s€/,'€')}
 function monthKey(d){return (d||'').slice(0,7)}
@@ -102,11 +102,6 @@ function entryElement(e){
 }
 document.addEventListener('click',event=>{if(!event.target.closest('.entrymenuwrap'))closeEntryMenus()});
 function setType(type){formType=type;document.getElementById('expenseType').classList.toggle('active',type==='expense');document.getElementById('incomeType').classList.toggle('active',type==='income');populateCategorySelect()}
-function populateCategorySelect(){
-  const s=document.getElementById('category');if(!s)return;const old=s.value;s.innerHTML='';
-  categories.filter(c=>c.type===formType).forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.icon+' '+c.name;s.append(o)});
-  if([...s.options].some(o=>o.value===old))s.value=old;
-}
 function fillStoreSelect(sel){
   const old=sel.value;sel.innerHTML='';
   const none=document.createElement('option');none.value='';none.textContent='Kein Einkaufsort';sel.append(none);
@@ -141,26 +136,6 @@ function resetForm(){
   document.getElementById('cancelEdit').classList.add('hidden');setType('expense');
 }
 function deleteEntry(id){if(!confirm('Diese Buchung wirklich löschen?'))return;entries=entries.filter(e=>String(e.id)!==String(id));persist();renderAll()}
-function addCategory(){
-  const name=document.getElementById('newCatName').value.trim(),type=document.getElementById('newCatType').value,icon=document.getElementById('newCatIcon').value.trim()||'🏷️',color=document.getElementById('newCatColor').value;
-  if(!name){alert('Bitte gib einen Kategorienamen ein.');return}
-  if(categories.some(c=>c.name.toLowerCase()===name.toLowerCase()&&c.type===type)){alert('Diese Kategorie gibt es bereits.');return}
-  categories.push({id:'custom-'+Date.now(),name,type,icon,color});document.getElementById('newCatName').value='';document.getElementById('newCatIcon').value='';
-  persist();renderCategories();populateCategorySelect();
-}
-function renderCategories(){
-  ['expense','income'].forEach(type=>{
-    const box=document.getElementById(type+'Categories');box.innerHTML='';
-    categories.filter(c=>c.type===type).forEach(c=>{
-      const item=document.createElement('div');item.className='catitem';
-      const ico=document.createElement('div');ico.className='caticon';ico.style.background=c.color+'22';ico.textContent=c.icon;
-      const txt=document.createElement('div');txt.style.flex='1';const name=document.createElement('strong');name.textContent=c.name;
-      const small=document.createElement('small');small.textContent=c.color;txt.append(name,small);item.append(ico,txt);
-      if(c.id.startsWith('custom-')){const del=document.createElement('button');del.className='tiny';del.textContent='×';del.onclick=()=>removeCategory(c.id);item.append(del)}
-      box.append(item);
-    });
-  });
-}
 function removeCategory(id){
   if(entries.some(e=>e.categoryId===id)){alert('Diese Kategorie wird noch bei Buchungen verwendet. Ändere zuerst die betroffenen Buchungen.');return}
   if(confirm('Kategorie wirklich löschen?')){categories=categories.filter(c=>c.id!==id);persist();renderCategories();populateCategorySelect()}
@@ -249,7 +224,7 @@ function removeStore(id){
 }
 
 function exportData(){
-  const blob=new Blob([JSON.stringify({version:5,entries,categories,stores,learn,settings},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='haushaltsbuch_backup_'+toISO(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function importData(event){
@@ -260,11 +235,12 @@ function importData(event){
       if(Array.isArray(data)){entries=data.map(e=>({...e,type:e.type||'expense',categoryId:e.categoryId||'other-exp'}))}
       else if(Array.isArray(data.entries)){
         entries=data.entries;
-        if(Array.isArray(data.categories))categories=mergeById(mergeById(DEFAULT_CATEGORIES,categories),data.categories);
+        if(Array.isArray(data.categories))categories=mergeCategories(mergeCategories(DEFAULT_CATEGORIES,data.categories),categories);
         if(Array.isArray(data.stores))stores=mergeStores(mergeStores(DEFAULT_STORES,stores),data.stores);
         if(data.settings&&typeof data.settings==='object')settings={webLogos:data.settings.webLogos!==false};
         if(data.learn&&typeof data.learn==='object')learn={storeCat:data.learn.storeCat||{},alias:data.learn.alias||{},word:data.learn.word||{},name:data.learn.name||{}};
       }else throw Error('Ungültiges Backup');
+      if(!(data.catVersion>=2))migrateCatsData(entries,learn);
       persist();renderAll();alert('Backup erfolgreich geladen.');
     }catch(e){alert('Die Datei ist kein gültiges Haushaltsbuch-Backup.')}
     event.target.value='';
@@ -273,4 +249,62 @@ function importData(event){
 }
 
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!a||!/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))window.scrollTo(0,0)},100));
+function fillCategorySelect(sel,type){
+  const old=sel.value;sel.innerHTML='';
+  const names=type==='expense'?CAT_GROUPS.map(g=>g.name).concat(['Eigene']):['Einnahmen','Eigene'];
+  names.forEach(gn=>{
+    const list=categories.filter(c=>c.type===type&&((names.includes(c.group)?c.group:'Eigene')===gn));if(!list.length)return;
+    const og=document.createElement('optgroup');og.label=gn;
+    list.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.icon+' '+c.name;og.append(o)});sel.append(og);
+  });
+  const all=[...sel.options].map(o=>o.value);
+  if(all.includes(old))sel.value=old;else{const dflt=type==='expense'?'food':'salary';if(all.includes(dflt))sel.value=dflt}
+}
+function populateCategorySelect(){const s=document.getElementById('category');if(s)fillCategorySelect(s,formType)}
+function groupOf(c){return CAT_GROUPS.find(g=>g.name===c.group)||{name:(c.group&&c.group!=='Einnahmen')?c.group:'Eigene',icon:'🏷️',color:'#8a8f9c'}}
+function mergeCategories(defaults,saved){
+  const map=new Map();(defaults||[]).forEach(d=>{if(d&&d.id)map.set(d.id,{...d})});
+  (saved||[]).forEach(x=>{if(!x||!x.id||map.has(x.id))return;map.set(x.id,{...x,group:x.group||'Eigene'})});
+  return [...map.values()];
+}
+function migrateCatsData(ents,lrn){
+  (ents||[]).forEach(e=>{
+    if(e&&e.categoryId==='car'&&e.type!=='income'){
+      const sh=storeById(e.storeId);
+      if((sh&&sh.cat==='fuel')||/\dl à|\bl à|benzin|diesel|tanken|super e|kraftstoff|kwh/i.test((e.notes||'')+' '+(e.title||'')))e.categoryId='fuel';
+    }
+  });
+  if(lrn){
+    Object.keys(lrn.storeCat||{}).forEach(id=>{const sh=storeById(id),m=lrn.storeCat[id];if(sh&&sh.cat==='fuel'&&m&&m.car){m.fuel=(m.fuel||0)+m.car;delete m.car}});
+    Object.keys(lrn.word||{}).forEach(w=>{const m=lrn.word[w];if(m&&m.car&&/^(SUPER|DIESEL|BENZIN|ADBLUE|KRAFTSTOFF|ULTIMATE|POWER)/.test(w)){m.fuel=(m.fuel||0)+m.car;delete m.car}});
+  }
+}
+function addCategory(){
+  const name=document.getElementById('newCatName').value.trim(),type=document.getElementById('newCatType').value,icon=document.getElementById('newCatIcon').value.trim()||'🏷️',color=document.getElementById('newCatColor').value;
+  const group=type==='income'?'Einnahmen':(document.getElementById('newCatGroup').value||'Eigene');
+  if(!name){alert('Bitte gib einen Kategorienamen ein.');return}
+  if(categories.some(c=>c.name.toLowerCase()===name.toLowerCase()&&c.type===type)){alert('Diese Kategorie gibt es bereits.');return}
+  categories.push({id:'custom-'+Date.now(),name,type,icon,color,group});document.getElementById('newCatName').value='';document.getElementById('newCatIcon').value='';
+  persist();renderCategories();populateCategorySelect();
+}
+function renderCategories(){
+  const sg=document.getElementById('newCatGroup');
+  if(sg){const old=sg.value;sg.innerHTML='';CAT_GROUPS.map(g=>g.name).concat(['Eigene']).forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sg.append(o)});if([...sg.options].some(o=>o.value===old))sg.value=old}
+  [['expense','expenseCategories'],['income','incomeCategories']].forEach(([type,boxId])=>{
+    const box=document.getElementById(boxId);if(!box)return;box.innerHTML='';
+    const names=type==='expense'?CAT_GROUPS.map(g=>g.name).concat(['Eigene']):['Einnahmen','Eigene'];
+    names.forEach(gn=>{
+      const list=categories.filter(c=>c.type===type&&((names.includes(c.group)?c.group:'Eigene')===gn));if(!list.length)return;
+      if(type==='expense'){const h=document.createElement('div');h.className='storegroup';h.textContent=gn;box.append(h)}
+      list.forEach(c=>{
+        const item=document.createElement('div');item.className='catitem';
+        const ico=document.createElement('div');ico.className='caticon';ico.style.background=c.color+'22';ico.textContent=c.icon;
+        const txt=document.createElement('div');txt.style.flex='1';txt.style.minWidth='0';const name=document.createElement('strong');name.textContent=c.name;txt.append(name);item.append(ico,txt);
+        if(c.id.startsWith('custom-')){const del=document.createElement('button');del.className='tiny';del.textContent='×';del.onclick=()=>removeCategory(c.id);item.append(del)}
+        box.append(item);
+      });
+    });
+  });
+}
+if(!((readSaved()||{}).catVersion>=2))migrateCatsData(entries,learn);
 init();

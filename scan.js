@@ -2,10 +2,12 @@
 const STOP_TOKENS=new Set(['STRASSE','MARKT','GMBH','FILIALE','TELEFON','DEUTSCHLAND','KASSE','BELEG','DANKE','WILLKOMMEN','EINKAUF','KUNDENBELEG','RECHNUNG','DATUM','UHRZEIT','STEUER','NUMMER','GESCHAEFT','HANDEL','BON']);
 const STORE_DEFAULT_CAT={aldi:'food',lidl:'food',rewe:'food',edeka:'food',dm:'shopping',rossmann:'shopping'};
 const CAT_RULES=[
-[/tankstelle|\bshell\b|\baral\b|\besso\b|\bjet\b|\bagip\b|totalenergies|diesel|super e10|kraftstoff|zapfs/i,'car'],
+[/tankstelle|\bshell\b|\baral\b|\besso\b|\bjet\b|\bagip\b|totalenergies|diesel|super e10|kraftstoff|zapfs/i,'fuel'],
 [/apotheke|apotheker/i,'health'],
 [/restaurant|gasthaus|gastst[äa]tte|pizzeria|trattoria|imbiss|mcdonald|burger king|\bkfc\b|\bcaf[eé]\b|bistro|d[öo]ner/i,'restaurant'],
-[/b[äa]ckerei|backhaus|metzger|fleischerei|supermarkt|kaufland|\bpenny\b|\bnorma\b|globus|tegut|nahkauf/i,'food'],
+[/b[äa]ckerei|backhaus/i,'bread'],
+[/metzger|fleischerei/i,'meat'],
+[/supermarkt|kaufland|\bpenny\b|\bnorma\b|globus|tegut|nahkauf/i,'food'],
 [/drogerie|m[üu]ller/i,'shopping'],
 [/h&m|\bzara\b|c&a|\bkik\b|takko|deichmann|bekleidung|schuhe/i,'clothes']
 ];
@@ -102,10 +104,27 @@ function guessCategory(storeId,fullText,itemsText){
   return expIds.has(id)?id:'other-exp';
 }
 const ITEM_RULES=[
-[/shampoo|zahnp|zahnb|dusch|seife|\bdeo\b|windel|tampon|handcreme|k[öo]rperlotion|waschmittel|sp[üu]lmittel|toilettenpapier|taschent[üu]cher|k[üu]chenrolle|rasier|haarsp|mundsp|wattepad|reiniger|geschirrsp|m[üu]llbeutel/i,'shopping'],
-[/vitamin|tabletten|ibuprofen|paracetamol|pflaster|hustensaft|nasenspray/i,'health'],
-[/socken|str[üu]mpf|unterhose|t-?shirt/i,'clothes'],
-[/benzin|diesel|super\s*e\s*\d+|super\s*plus|v-?power|ultimate|adblue|scheibenw|kraftstoff/i,'car']
+[/lotto|toto\b|eurojackpot|rubbellos|gl[üu]cksspirale/i,'lotto'],
+[/benzin|diesel|super\s*e\s*\d+|super\s*plus|v-?power|ultimate|adblue|kraftstoff|zapfs/i,'fuel'],
+[/scheibenw|motor[öo]l|waschanlage|autow[äa]sche|t[üu]v\b|reifen|werkstatt/i,'car'],
+[/fischfutter|aquarium|wasseraufbereit/i,'aquarium'],
+[/hund|leckerli|dentastix|pedigree|kauknochen|kauartikel/i,'dog'],
+[/katze|katzen|whiskas|sheba|vogelfutter|tierfutter|nager/i,'pets'],
+[/\bbier\b|pils\b|weizen\b|radler|helles\b|\bwein\b|rotwein|wei(ß|ss)wein|\bsekt\b|prosecco|champagner|vodka|whisk(e)?y|\bgin\b|\brum\b|lik[öo]r|schnaps|spirituos|aperol|cider/i,'alcohol'],
+[/pfand|leergut|wasser|sprudel|mineral|cola|fanta|sprite|limo|schorle|saft\b|nektar|eistee|ice tea|energy|red bull|tonic|getr[äa]nk|kaffee|\btee\b|kakao|malz|multivitamin/i,'drinks'],
+[/\beis\b|eiscreme|speiseeis|magnum|cornetto|langnese|ben ?& ?jerry|h[äa]agen|sorbet|eis am stiel/i,'icecream'],
+[/kuchen|torte|croissant|plunder|teilchen|berliner|krapfen|donut|muffin|brezel|brezn|laugenstange|laugenbrezel|knabberstange|apfeltasche|h[öo]rnchen|schnecke|geb[äa]ck/i,'pastry'],
+[/brot\b|br[öo]tchen|baguette|toast|ciabatta|vollkorn|laugen|semmel|kn[äa]cke|zwieback|fladenbrot|weck\b/i,'bread'],
+[/schoko|praline|bonbon|gummi|haribo|lakritz|chips|erdnuss|erdn[üu]sse|n[üu]sse|nuss|snack|cracker|popcorn|riegel|snickers|twix|mars\b|milka|ritter|keks|waffel|kaugummi|marzipan|nutella|lebkuchen|spekulatius|stollen|studentenfutter|s[üu][ßs]igkeit/i,'sweets'],
+[/fisch|lachs|forelle|thunfisch|hering|garnele|shrimp|scampi|matjes|makrele|kabeljau|seelachs|sardine|krabbe|muschel|tintenfisch|surimi|rollmops/i,'fish'],
+[/fleisch|hack|schnitzel|steak|wurst|schinken|salami|h[äa]hnchen|h[üu]hnchen|huhn|\bpute\b|puten|rind|schwein|lamm|speck|gulasch|kotelett|bacon|aufschnitt|mett\b|nuggets|frikadelle|braten|filet|gefl[üu]gel|w[üu]rstchen|lyoner|leberk[äa]se|fleischk[äa]se/i,'meat'],
+[/milch|k[äa]se|feta|\bschaf|gouda|edamer|emmentaler|mozzarella|camembert|brie\b|parmesan|frischk[äa]se|quark|joghurt|jogurt|sahne|butter|margarine|\beier\b|\bei\b|skyr|kefir|schmand|cr[èe]me fra[iî]che|mascarpone|ricotta|halloumi|gorgonzola|pudding/i,'dairy'],
+[/apfel|[äa]pfel|banane|birne|orange|mandarin|clementin|zitrone|limette|traube|erdbeer|himbeer|heidelbeer|blaubeer|kirsch|pfirsich|nektarin|pflaume|zwetschge|melone|ananas|mango|kiwi|avocado|granatapfel|beeren|obst|papaya|feige|dattel/i,'fruit'],
+[/salat|tomate|gurke|paprika|zucchini|m[öo]hre|karotte|kartoffel|zwiebel|knoblauch|lauch|porree|brokkoli|blumenkohl|kohl\b|spinat|pilz|champignon|aubergine|radieschen|rettich|sellerie|spargel|\bmais\b|bohne|erbse|rucola|kopfsalat|gem[üu]se|k[üu]rbis|fenchel|rote bete|ingwer|kr[äa]uter|petersilie|basilikum|schnittlauch|dill\b/i,'veg'],
+[/sp[üu]lmittel|geschirrsp|putz|reiniger|waschmittel|weichsp|m[üu]llbeutel|m[üu]llsack|k[üu]chenrolle|toilettenpapier|klopapier|taschent[üu]cher|alufolie|frischhaltefolie|backpapier|gefrierbeutel|schwamm|batterie|gl[üu]hbirne|kerze|entkalker|rohrfrei|papiert[üu]cher|servietten/i,'household'],
+[/vitamin|tabletten|ibuprofen|paracetamol|pflaster|hustensaft|nasenspray|aspirin|salbe|medikament/i,'health'],
+[/shampoo|zahnp|zahnb|dusch|seife|\bdeo\b|deodorant|rasier|handcreme|k[öo]rperlotion|lotion|haarsp|haarfarbe|tampon|binden|windel|wattepad|mundsp|zahnseide|sonnencreme|parfum|nagel|lippenpflege|abschmink|feuchtt[üu]cher/i,'shopping'],
+[/socken|str[üu]mpf|unterhose|t-?shirt|jacke|pullover|schuhe/i,'clothes']
 ];
 function fuelName(n){const m=String(n).match(/(super\s*e\s*\d+|super\s*plus|v-?power(?:\s*diesel)?|ultimate\s*\d*|diesel|adblue)/i);return m?m[1].toLowerCase().replace(/\s+/g,' ').trim().replace(/(^|\s|-)([a-z])/g,(x,a,b)=>a+b.toUpperCase()):n}
 const GARBLED=/^(.*?[A-Za-zÄÖÜäöü]{2,}.*?)\s+([0-9gGiIlLoOsS|]{1,3})\s?[.,]\s?([0-9gGiIlLoOsS|)\]]{1,2})\s*(?:EUR|€)?[\s#*A-Z"”'’.,;:)(\]\[|]*$/;
