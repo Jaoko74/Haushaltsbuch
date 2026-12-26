@@ -19,7 +19,7 @@ function renderStats(){
     const nameWrap=document.createElement('div');
     const name=document.createElement('div');name.className='stats-category-name';name.textContent=d.c.name;
     const percent=document.createElement('div');percent.className='stats-category-percent';
-    percent.textContent=expenses?(d.value/expenses*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' % der Ausgaben':'';
+    percent.textContent=expenses?(d.value/expenses*100).toLocaleString('de-DE',{maximumFractionDigits:1})+'% der Ausgaben':'';
     nameWrap.append(name,percent);
     const total=document.createElement('div');total.className='stats-category-total';total.textContent=money(d.value);
     const arrow=document.createElement('div');arrow.className='stats-category-arrow';arrow.textContent='⌄';

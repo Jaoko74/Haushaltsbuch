@@ -112,7 +112,7 @@ const GARBLED=/^(.*?[A-Za-zÄÖÜäöü]{2,}.*?)\s+([0-9gGiIlLoOsS|]{1,3})\s?[.,
 function letterCount(s){return (String(s).match(/[A-Za-zÄÖÜäöüß]/g)||[]).length}
 function toTitle(n){if(letterCount(n)>3&&n===n.toUpperCase())return n.toLowerCase().replace(/(^|[\s\-\/])([a-zäöüß])/g,(m,a,b)=>a+b.toUpperCase());return n}
 function cleanName(s){return toTitle(String(s).replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[A-Za-z]?\d{4,}\s+/,'').replace(/\d+\s*[xX*×]\s*$/,'').replace(/^\d{3,}\s+/,'').replace(/\bEUR\b/gi,'').replace(/[\s.:*\-_]+$/,'').replace(/\s+/g,' ').trim())}
-function moneyP(p){const r=Math.round(p*100)/100;return Math.abs(r-p)<0.0005?money(p):p.toLocaleString('de-DE',{minimumFractionDigits:3,maximumFractionDigits:3})+' €'}
+function moneyP(p){const r=Math.round(p*100)/100;return Math.abs(r-p)<0.0005?money(p):p.toLocaleString('de-DE',{minimumFractionDigits:3,maximumFractionDigits:3})+'€'}
 function num(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
 function qtyInfo(str){
   let m=str.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml)\b\.?\s*[xX*×]\s*(\d{1,3}(?:\.\d{3})*[.,]\d{2,3})\s*(?:€|eur)?\s*(?:\/\s*(kg|g|l|ml))?/i);
@@ -122,15 +122,15 @@ function qtyInfo(str){
     if(!per||per===unit)total=(unit==='kg'||unit==='l'||per===unit)?q*p:null;
     else if((unit==='g'&&per==='kg')||(unit==='ml'&&per==='l'))total=q/1000*p;
     const u=per||unit;
-    return {index:m.index,length:m[0].length,total,kind:'weight',note:(nm,val)=>m[1]+' '+unit+' à '+moneyP(p)+'/'+u+(val!=null?' = '+money(val):(total!==null?' = '+money(Math.round(total*100)/100):''))};
+    return {index:m.index,length:m[0].length,total,kind:'weight',note:(nm,val)=>m[1]+unit+' à '+moneyP(p)+'/'+u+(val!=null?' = '+money(val):(total!==null?' = '+money(Math.round(total*100)/100):''))};
   }
   const fmtL=v=>(Math.round(v*100)/100).toFixed(2).replace('.',',');
   m=str.match(/(\d{1,3}[.,]\d{2,3})\s*[lL1I|!]?\s+(\d[.,]\d{3})\s*(?:€|EUR|eur)\s*\/(?!\s*[kKmMgG])/);
   if(m){const lit=parseFloat(m[1].replace(',','.')),pr=num(m[2]),prs=m[2].replace('.',',');
-    return {index:m.index,length:m[0].length,total:null,kind:'fuel',attach:true,note:(name,val)=>{let l=lit;if(val&&pr>0)l=val/pr;return fmtL(l)+' l à '+prs+' €/l'+(val?' = '+money(val):'')}};}
+    return {index:m.index,length:m[0].length,total:null,kind:'fuel',attach:true,note:(name,val)=>{let l=lit;if(val&&pr>0)l=val/pr;return fmtL(l)+'l à '+prs+'€/l'+(val?' = '+money(val):'')}};}
   m=str.match(/(\d[.,]\d{3})\s*(?:€|EUR|eur)\s*\/(?!\s*[kKmMgG])/);
   if(m){const pr=num(m[1]),prs=m[1].replace('.',',');
-    return {index:m.index,length:m[0].length,total:null,kind:'fuel',attach:true,note:(name,val)=>(val&&pr>0?fmtL(val/pr)+' l ':'')+'à '+prs+' €/l'+(val?' = '+money(val):'')};}
+    return {index:m.index,length:m[0].length,total:null,kind:'fuel',attach:true,note:(name,val)=>(val&&pr>0?fmtL(val/pr)+'l ':'')+'à '+prs+'€/l'+(val?' = '+money(val):'')};}
   m=str.match(/(\d{1,2})\s*(?:stk\.?|st\.?)?\s*[xX*×]\s*(\d{1,3}(?:\.\d{3})*[.,]\d{2})\s*(?:€|eur)?/i);
   if(m){const n=parseInt(m[1],10),p=num(m[2]);return {index:m.index,length:m[0].length,total:n*p,kind:'count',note:(name,val)=>name+' × '+n+' à '+money(p)+' = '+money(val!=null?val:Math.round(n*p*100)/100)}}
   return null;
@@ -172,7 +172,7 @@ function parseReceipt(text){
       if(pm){n=parseFloat(pm[1].replace(',','.'));u=pm[2].toLowerCase();nm=cleanName(pm[3])}
       const val=a.length>=2?Math.round(last.value*100)/100:Math.round((n?n*unit:unit)*100)/100;
       let note='';
-      if(n)note=(u.startsWith('st')||u==='x')?nm+' × '+n+' à '+money(unit)+' = '+money(val):pm[1]+' '+u+' à '+money(unit)+'/'+um[2].toLowerCase()+' = '+money(val);
+      if(n)note=(u.startsWith('st')||u==='x')?nm+' × '+n+' à '+money(unit)+' = '+money(val):pm[1]+u+' à '+money(unit)+'/'+um[2].toLowerCase()+' = '+money(val);
       items.push({name:nm,value:val,note});prevPlain=null;pending=null;return;
     }
     const q=qtyInfo(clean);

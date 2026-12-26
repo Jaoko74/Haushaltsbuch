@@ -10,7 +10,7 @@
 <script>
 window.addEventListener('error',function(e){try{var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#fff0ef;color:#a02020;border:1px solid #e45454;border-radius:12px;padding:10px;font:12px sans-serif';(document.body||document.documentElement).appendChild(b)}b.textContent='Fehler: '+(e.message||'unbekannt')+' (Zeile '+e.lineno+')'}catch(x){}});
 </script>
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <div class="app">
@@ -27,17 +27,17 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
   </div>
   <div class="card">
     <div class="summarygrid">
-      <div class="sum exp"><small>Ausgaben im Monat</small><strong id="monthExpense">0,00 €</strong></div>
-      <div class="sum inc"><small>Einnahmen im Monat</small><strong id="monthIncome">0,00 €</strong></div>
+      <div class="sum exp"><small>Ausgaben im Monat</small><strong id="monthExpense">0,00€</strong></div>
+      <div class="sum inc"><small>Einnahmen im Monat</small><strong id="monthIncome">0,00€</strong></div>
     </div>
-    <div class="balance" id="monthBalanceBox"><span>Monatssaldo</span><strong id="monthBalance">0,00 €</strong></div>
+    <div class="balance" id="monthBalanceBox"><span>Monatssaldo</span><strong id="monthBalance">0,00€</strong></div>
   </div>
   <div class="card"><div class="calendar" id="calendar"></div><div class="hint">Die farbigen Punkte zeigen Buchungen an diesem Tag.</div></div>
   <div class="card">
     <div class="dayfocus"><div class="focuswrap"><strong id="focusDate"></strong><span id="todayTag" class="todaytag hidden">Heute</span></div><button class="todaybtn" onclick="goToday()">Heute anzeigen</button></div>
     <div class="summarygrid daystats">
-      <div class="sum exp"><small>Ausgaben an diesem Tag</small><strong id="dayExpense">0,00 €</strong></div>
-      <div class="sum inc"><small>Einnahmen an diesem Tag</small><strong id="dayIncome">0,00 €</strong></div>
+      <div class="sum exp"><small>Ausgaben an diesem Tag</small><strong id="dayExpense">0,00€</strong></div>
+      <div class="sum inc"><small>Einnahmen an diesem Tag</small><strong id="dayIncome">0,00€</strong></div>
     </div>
   </div>
   <div class="card">
@@ -53,7 +53,7 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
     <button class="primary full" onclick="document.getElementById('receiptFile').click()">Foto aufnehmen oder auswählen</button>
     <input id="receiptFile" class="hidden" type="file" accept="image/*" onchange="scanReceipt(event)">
     <div id="scanStatus" class="scanstatus hidden"></div>
-    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 10)</p>
+    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 11)</p>
   </div>
   <div id="posCard" class="card hidden">
     <div class="sectionhead"><h2>Erkannte Positionen</h2></div>
@@ -87,10 +87,10 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
   <div class="card">
     <label for="statsMonth">Monat auswählen</label><input id="statsMonth" type="month" onchange="renderStats()">
     <div class="summarygrid" style="margin-top:13px">
-      <div class="sum exp"><small>Ausgaben</small><strong id="statsExpense">0,00 €</strong></div>
-      <div class="sum inc"><small>Einnahmen</small><strong id="statsIncome">0,00 €</strong></div>
+      <div class="sum exp"><small>Ausgaben</small><strong id="statsExpense">0,00€</strong></div>
+      <div class="sum inc"><small>Einnahmen</small><strong id="statsIncome">0,00€</strong></div>
     </div>
-    <div class="balance"><span>Monatssaldo</span><strong id="statsBalance">0,00 €</strong></div>
+    <div class="balance"><span>Monatssaldo</span><strong id="statsBalance">0,00€</strong></div>
   </div>
   <div class="card">
     <div class="sectionhead"><h2>Ausgaben nach Kategorie</h2></div>
@@ -155,12 +155,12 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
   <button class="tab" data-view="settings" onclick="showView('settings')"><span class="ico">⚙</span>Verwaltung</button>
 </div></nav>
 
-<script src="scan.js?v=10"></script>
-<script src="scan-image.js?v=10"></script>
-<script src="scan-ui.js?v=10"></script>
-<script src="categories.js?v=10"></script>
-<script src="stores.js?v=10"></script>
-<script src="stats.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="scan.js?v=11"></script>
+<script src="scan-image.js?v=11"></script>
+<script src="scan-ui.js?v=11"></script>
+<script src="categories.js?v=11"></script>
+<script src="stores.js?v=11"></script>
+<script src="stats.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

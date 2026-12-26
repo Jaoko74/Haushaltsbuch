@@ -18,7 +18,7 @@ let categories=loadCategories(),entries=loadEntries(),stores=loadStores(),learn=
 let viewMonth=new Date(),selectedDate=toISO(new Date()),formType='expense',editingId=null,chartType='pie';
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,entries,categories,stores,learn,settings}))}
 function toISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-function money(n){return Number(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'})}
+function money(n){return Number(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'}).replace(/\s€/,'€')}
 function monthKey(d){return (d||'').slice(0,7)}
 const WEEKDAYS=['So','Mo','Di','Mi','Do','Fr','Sa'];
 function fmtDate(iso){const d=parseDate(iso);return WEEKDAYS[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()}
@@ -35,7 +35,7 @@ function showView(name){
   document.getElementById(name+'View').classList.add('active');
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===name));
   if(name==='stats')renderStats();if(name==='settings'){renderCategories();renderStores();callScan('renderLearnInfo')}
-  if(name==='add'){populateCategorySelect();populateStoreSelect()}window.scrollTo(0,0);
+  if(name==='add'){populateCategorySelect();populateStoreSelect()}document.querySelector('.app').scrollTop=0;
 }
 function changeMonth(delta){viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+delta,1);selectedDate=null;renderCalendar()}
 function goToday(){const now=new Date();selectedDate=toISO(now);viewMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar()}

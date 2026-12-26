@@ -18,7 +18,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 10 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 11 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -117,7 +117,7 @@ function posRow(it){
   const sel=document.createElement('select');sel.setAttribute('aria-label','Kategorie');
   categories.filter(c=>c.type==='expense').forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.icon+' '+c.name;sel.append(o)});
   sel.value=it.categoryId;sel.onchange=()=>{it.categoryId=sel.value};
-  const note=document.createElement('input');note.value=it.note||'';note.placeholder='Anmerkung, z. B. 2 kg';note.setAttribute('aria-label','Anmerkung');note.oninput=()=>{it.note=note.value};
+  const note=document.createElement('input');note.value=it.note||'';note.placeholder='Anmerkung, z. B. 2kg';note.setAttribute('aria-label','Anmerkung');note.oninput=()=>{it.note=note.value};
   topRow.append(name,amt,del);bottomRow.append(sel,note);row.append(topRow,bottomRow);return row;
 }
 function updatePosSum(){
