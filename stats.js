@@ -84,9 +84,9 @@ function drawChart(data,total){
   const canvas=document.getElementById('chart'),ctx=canvas.getContext('2d'),w=600,legend=document.getElementById('legend');legend.innerHTML='';
   data.forEach(d=>{
     const item=document.createElement('div');item.className='legenditem';const sw=document.createElement('i');sw.className='swatch';sw.style.background=d.color;
-    const label=document.createElement('span');
-    if(d.logoShop){const lg=storeLogo(d.logoShop,16);lg.style.display='inline-grid';lg.style.verticalAlign='middle';lg.style.marginRight='5px';label.append(lg,d.name)}
-    else label.textContent=(d.icon?d.icon+' ':'')+d.name;
+    const label=document.createElement('span');label.className='legendlabel';
+    let lead=null;if(d.logoShop)lead=storeLogo(d.logoShop,16);else if(d.icon){lead=document.createElement('span');lead.textContent=d.icon}
+    const text=document.createElement('span');text.textContent=d.name;if(lead)label.append(lead);label.append(text);
     const val=document.createElement('b');val.textContent=money(d.value);
     item.append(sw,label,val);legend.append(item);
   });

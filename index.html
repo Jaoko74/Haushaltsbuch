@@ -10,7 +10,7 @@
 <script>
 window.addEventListener('error',function(e){try{var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#fff0ef;color:#a02020;border:1px solid #e45454;border-radius:12px;padding:10px;font:12px sans-serif';(document.body||document.documentElement).appendChild(b)}b.textContent='Fehler: '+(e.message||'unbekannt')+' (Zeile '+e.lineno+')'}catch(x){}});
 </script>
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
 <div class="app">
@@ -53,7 +53,7 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
     <button class="primary full" onclick="document.getElementById('receiptFile').click()">Foto aufnehmen oder auswählen</button>
     <input id="receiptFile" class="hidden" type="file" accept="image/*" onchange="scanReceipt(event)">
     <div id="scanStatus" class="scanstatus hidden"></div>
-    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 16)</p>
+    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 17)</p>
   </div>
   <div id="posCard" class="card hidden">
     <div class="sectionhead"><h2>Erkannte Positionen</h2></div>
@@ -104,6 +104,16 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
     <div class="legend" id="legend"></div>
   </div>
   <div class="card"><div class="sectionhead"><h2 id="statsDetailTitle">Gruppen im Detail</h2></div><div id="statsDetails"></div></div>
+</section>
+
+<section id="searchView" class="view">
+  <div class="sectionhead"><h2>Suche</h2></div>
+  <div class="card">
+    <label for="searchText">Suchbegriff</label><input id="searchText" type="search" placeholder="z. B. Käse" oninput="renderSearch()">
+    <div class="row"><div><label for="searchFrom">Von (optional)</label><input id="searchFrom" type="date" onchange="renderSearch()"></div><div><label for="searchTo">Bis (optional)</label><input id="searchTo" type="date" onchange="renderSearch()"></div></div>
+    <button class="secondary full" style="margin-top:12px" onclick="searchText.value=searchFrom.value=searchTo.value='';renderSearch()">Zurücksetzen</button>
+  </div>
+  <div id="searchResult"></div>
 </section>
 
 <section id="settingsView" class="view">
@@ -158,15 +168,17 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
   <button class="tab active" data-view="calendar" onclick="showView('calendar')"><span class="ico">▦</span>Kalender</button>
   <button class="tab" data-view="add" onclick="showView('add')"><span class="ico">＋</span>Buchen</button>
   <button class="tab" data-view="stats" onclick="showView('stats')"><span class="ico">◔</span>Statistik</button>
+  <button class="tab" data-view="search" onclick="showView('search')"><span class="ico">⌕</span>Suche</button>
   <button class="tab" data-view="settings" onclick="showView('settings')"><span class="ico">⚙</span>Verwaltung</button>
 </div></nav>
 
-<script src="scan.js?v=16"></script>
-<script src="scan-image.js?v=16"></script>
-<script src="scan-ui.js?v=16"></script>
-<script src="categories.js?v=16"></script>
-<script src="stores.js?v=16"></script>
-<script src="stats.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="scan.js?v=17"></script>
+<script src="scan-image.js?v=17"></script>
+<script src="scan-ui.js?v=17"></script>
+<script src="categories.js?v=17"></script>
+<script src="stores.js?v=17"></script>
+<script src="stats.js?v=17"></script>
+<script src="search.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

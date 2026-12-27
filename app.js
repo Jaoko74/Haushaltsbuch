@@ -34,7 +34,7 @@ function showView(name){
   closeEntryMenus();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById(name+'View').classList.add('active');
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===name));
-  if(name==='stats')renderStats();if(name==='settings'){renderCategories();renderStores();callScan('renderLearnInfo')}
+  if(name==='stats')renderStats();if(name==='search')renderSearch();if(name==='settings'){renderCategories();renderStores();callScan('renderLearnInfo')}
   if(name==='add'){populateCategorySelect();populateStoreSelect()}document.querySelector('.app').scrollTop=0;
 }
 function openPicker(i){try{i.showPicker()}catch(e){}}

@@ -53,7 +53,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
 .secondary{background:#eef0f5;color:#333;padding:11px 13px;border-radius:12px;font-weight:650}
 .danger{background:#fff0ef;color:#c43e3e;padding:9px 11px;border-radius:10px}.full{width:100%}
 .tabs{flex:none;position:relative;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 10px calc(9px + env(safe-area-inset-bottom));display:flex;justify-content:center}
-.tabrow{width:min(680px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.tabrow{width:min(680px,100%);display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .tab{background:transparent;color:#818491;padding:6px 2px;border-radius:12px;font-size:10px;font-weight:650}
 .tab .ico{display:block;font-size:20px;margin-bottom:3px}.tab.active{color:var(--blue);background:#eef4ff}
 .view{display:none}.view.active{display:block}
@@ -77,6 +77,8 @@ textarea{min-height:150px;resize:vertical;line-height:1.5}.row{display:grid;grid
 .legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .legenditem{display:flex;align-items:center;gap:7px;font-size:11px;min-width:0}
 .legenditem span{overflow-wrap:anywhere}.legenditem b{margin-left:auto;font-size:11px;white-space:nowrap}
+.row>div{min-width:0}.row input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;height:47px}
+.legenditem .legendlabel{display:flex;align-items:flex-start;gap:5px;min-width:0}.legendlabel>:first-child{flex:none}
 .swatch{width:10px;height:10px;border-radius:3px;flex-shrink:0}
 .empty{text-align:center;padding:24px 12px;color:var(--muted);font-size:13px}.empty .emoji{font-size:28px;margin-bottom:7px}
 .hidden{display:none!important}.hint{font-size:11px;line-height:1.45;margin-top:8px}
