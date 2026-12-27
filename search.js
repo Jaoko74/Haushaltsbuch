@@ -1,13 +1,25 @@
 /* Suche in Bezeichnung und Anmerkungen (nur Ausgaben) */
+const storeGroup=s=>s?(s.custom?'Eigene':(s.group||'Sonstiges')):'';
+function fillSearchFilter(id,allText,groups){
+  const sel=document.getElementById(id),old=sel.value;sel.innerHTML='';sel.append(new Option(allText,''));
+  groups.forEach(([name,list])=>{if(!list.length)return;const og=document.createElement('optgroup');og.label=name;
+    og.append(new Option('Alle: '+name,'g:'+name));list.forEach(x=>og.append(new Option(x.name,x.id)));sel.append(og)});
+  sel.value=old;if(sel.selectedIndex<0)sel.value='';
+}
 function renderSearch(){
+  const exp=categories.filter(c=>c.type==='expense');
+  fillSearchFilter('searchCat','Alle Kategorien',[...new Set(CAT_GROUPS.map(g=>g.name).concat(exp.map(c=>groupOf(c).name)))].map(n=>[n,exp.filter(c=>groupOf(c).name===n)]));
+  fillSearchFilter('searchStore','Alle Einkaufsorte',[...STORE_GROUPS,'Eigene'].map(n=>[n,stores.filter(s=>storeGroup(s)===n)]));
   const val=id=>document.getElementById(id).value,out=document.getElementById('searchResult');out.innerHTML='';
-  const words=val('searchText').toLowerCase().split(/\s+/).filter(Boolean),from=val('searchFrom'),to=val('searchTo');
+  const words=val('searchText').toLowerCase().split(/\s+/).filter(Boolean),from=val('searchFrom'),to=val('searchTo'),fc=val('searchCat'),fs=val('searchStore');
   const card=()=>{const c=document.createElement('div');c.className='card';out.append(c);return c};
   const note=(box,t,cls)=>{const d=document.createElement('div');d.className=cls||'hint';d.textContent=t;box.append(d)};
-  if(!words.length&&!from&&!to){note(card(),'Gib einen Suchbegriff ein oder wähle einen Zeitraum.','empty');return}
+  if(!words.length&&!from&&!to&&!fc&&!fs){note(card(),'Gib einen Suchbegriff ein oder wähle einen Filter.','empty');return}
   if(from&&to&&from>to){note(card(),'„Von“ liegt nach „Bis“.','empty');return}
   const period=entries.filter(e=>e.type==='expense'&&(!from||e.date>=from)&&(!to||e.date<=to));
-  const hits=period.filter(e=>{const t=((e.title||'')+' '+(e.notes||'')).toLowerCase();return words.every(w=>t.includes(w))});
+  const hits=period.filter(e=>{const t=((e.title||'')+' '+(e.notes||'')).toLowerCase();return words.every(w=>t.includes(w))
+    &&(!fc||(fc.startsWith('g:')?groupOf(cat(e.categoryId)).name===fc.slice(2):e.categoryId===fc))
+    &&(!fs||(fs.startsWith('g:')?storeGroup(storeById(e.storeId))===fs.slice(2):e.storeId===fs))});
   if(!hits.length){note(card(),'Keine Buchungen gefunden.','empty');return}
   const total=sum(hits,'expense'),all=sum(period,'expense');
   const pct=(a,b)=>(b?a/b*100:0).toLocaleString('de-DE',{maximumFractionDigits:1})+'%';
@@ -24,10 +36,12 @@ function renderSearch(){
   const years=group(4);
   if(years.length>1){const y=card();note(y,'Pro Jahr','stats-category-name');years.forEach(([k,l])=>{const v=sum(l,'expense');note(y,k+': '+money(v)+' · '+pct(v,total)+' · '+count(l.length),'scanfacts')})}
   const box=card();note(box,'Pro Monat','stats-category-name');
+  const all2=document.createElement('button');all2.type='button';all2.className='secondary full';all2.style.marginTop='10px';all2.textContent='Alle aufklappen';
+  all2.onclick=()=>{const open=all2.textContent==='Alle aufklappen';box.querySelectorAll('.stats-category-button').forEach(x=>{if((x.getAttribute('aria-expanded')==='true')!==open)x.click()});all2.textContent=open?'Alle zuklappen':'Alle aufklappen'};
+  box.append(all2);
   group(7).forEach(([k,list])=>{
     const v=sum(list,'expense'),el=statsAccordion({name:monthTitle(k),icon:'🗓️',color:'#3478f6',value:v,entries:list},total,false);
     el.querySelector('.stats-category-percent').textContent=count(list.length)+' · '+pct(v,total)+' der Treffer · '+pct(v,sum(period.filter(e=>monthKey(e.date)===k),'expense'))+' der Monatsausgaben';
-    if(hits.length<=30)el.querySelector('button').click();
     box.append(el);
   });
 }

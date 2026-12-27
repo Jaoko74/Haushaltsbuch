@@ -55,7 +55,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
 .tabs{flex:none;position:relative;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:9px 10px calc(9px + env(safe-area-inset-bottom));display:flex;justify-content:center}
 .tabrow{width:min(680px,100%);display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .tab{background:transparent;color:#818491;padding:6px 2px;border-radius:12px;font-size:10px;font-weight:650}
-.tab .ico{display:block;font-size:20px;margin-bottom:3px}.tab.active{color:var(--blue);background:#eef4ff}
+.tab .ico{display:block;height:24px;margin-bottom:3px}.tab .ico svg{width:24px;height:24px}.tab.active{color:var(--blue);background:#eef4ff}
 .view{display:none}.view.active{display:block}
 label{display:block;font-size:12px;font-weight:700;color:#626675;margin:13px 0 6px}
 input,select,textarea{width:100%;border:1px solid var(--line);background:#fbfbfd;border-radius:11px;padding:12px;color:var(--ink);font-size:16px;outline:none}
@@ -74,8 +74,8 @@ textarea{min-height:150px;resize:vertical;line-height:1.5}.row{display:grid;grid
 .chartwrap{height:auto;min-height:235px;position:relative}.chartwrap canvas{width:100%;height:auto;display:block}
 .charttoggle{display:flex;gap:7px}.charttoggle button{flex:1;background:#f1f2f6;color:#626675;padding:9px;border-radius:10px;font-size:12px;font-weight:700}
 .charttoggle button.active{background:#eaf1ff;color:var(--blue)}
-.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.legenditem{display:flex;align-items:center;gap:7px;font-size:11px;min-width:0}
+.legend{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+.legenditem{display:flex;align-items:center;gap:7px;font-size:13px;min-width:0}
 .legenditem span{overflow-wrap:anywhere}.legenditem b{margin-left:auto;font-size:11px;white-space:nowrap}
 .row>div{min-width:0}.row input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;height:47px}
 .legenditem .legendlabel{display:flex;align-items:flex-start;gap:5px;min-width:0}.legendlabel>:first-child{flex:none}
