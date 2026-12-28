@@ -55,12 +55,12 @@ function estimateSkew(c){
   const c0=best;for(let a=c0-0.5;a<=c0+0.501;a+=0.1){const v=score(a);if(v>bs){bs=v;best=a}}
   return best;
 }
-function prepareImage(file){
+function prepareImage(file,noCut){
   return new Promise((res,rej)=>{
     const url=URL.createObjectURL(file),img=new Image();
     img.onload=()=>{
       try{
-        const W0=img.naturalWidth,H0=img.naturalHeight,paper=findPaper(img);
+        const W0=img.naturalWidth,H0=img.naturalHeight,paper=noCut?null:findPaper(img);
         let sx=0,sy=0,sw=W0,sh=H0;
         if(paper){sx=Math.floor(paper.x0/paper.gw*W0);sy=Math.floor(paper.y0/paper.gh*H0);sw=Math.min(W0-sx,Math.ceil((paper.x1-paper.x0)/paper.gw*W0));sh=Math.min(H0-sy,Math.ceil((paper.y1-paper.y0)/paper.gh*H0))}
         let scale=Math.min(3,Math.max(0.4,1500/sw));while(sw*sh*scale*scale>12e6)scale*=.9;

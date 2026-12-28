@@ -18,7 +18,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 22 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 23 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -48,7 +48,8 @@ async function scanReceipt(event){
   const file=event.target.files[0];event.target.value='';if(!file)return;
   try{
     setScanStatus('Foto wird vorbereitet …',0.02);
-    const canvas=await prepareImage(isPdf(file)?await pdfToImage(file):file);
+    const canvas=await (async()=>{const src=isPdf(file)?await pdfToImage(file):await cropImage(file);return src?prepareImage(src,src.noCut):null})();
+    if(!canvas){clearScanResult();return}
     setScanStatus('Texterkennung wird geladen …',0.04);
     await loadTesseract();
     const worker=await Tesseract.createWorker('deu',1,{logger:m=>{
