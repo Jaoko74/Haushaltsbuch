@@ -29,7 +29,7 @@ function renderSearch(){
   let last=to||hits.map(e=>e.date).concat(today).sort().pop();if(last<first)last=first;
   const months=(+last.slice(0,4)-first.slice(0,4))*12+(last.slice(5,7)-first.slice(5,7))+1;
   const top=card(),grid=document.createElement('div');grid.className='summarygrid';top.append(grid);
-  [['Buchungen',String(hits.length)],['Gesamtpreis',money(total)],['Ø pro Monat',money(total/months)],['Ø pro Jahr (hochgerechnet)',money(total/months*12)]].forEach(([k,v])=>{
+  [['Buchungen',String(hits.length)],['Gesamtpreis',money(total)],['Ø pro Monat',money(total/months)+' ('+pct(total,all)+')'],['Ø pro Jahr (hochgerechnet)',money(total/months*12)]].forEach(([k,v])=>{
     const d=document.createElement('div');d.className='sum';const s=document.createElement('small');s.textContent=k;const b=document.createElement('strong');b.textContent=v;d.append(s,b);grid.append(d)});
   note(top,'Anteil an allen Ausgaben im Zeitraum: '+pct(total,all)+'. Durchschnitt über '+months+(months===1?' Monat':' Monate')+' ('+fmtDate(first).slice(4)+' bis '+fmtDate(last).slice(4)+').');
   const group=len=>{const m=new Map();hits.forEach(e=>{const k=e.date.slice(0,len);if(!m.has(k))m.set(k,[]);m.get(k).push(e)});return [...m].sort((a,b)=>b[0].localeCompare(a[0]))};
