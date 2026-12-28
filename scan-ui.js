@@ -18,7 +18,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 27 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 28 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -154,6 +154,12 @@ function scanAsSingle(){
   const rows=scanItems.map(i=>({name:i.name,amount:Number(i.amount),note:i.note,categoryId:i.categoryId}));
   applySingle(scanParsed,rows,document.getElementById('posStore').value,document.getElementById('posDate').value||(selectedDate||toISO(new Date())));
 }
+// Eine Zeile je Position, ohne doppelten Namen und ohne Strich
+function noteLine(i){
+  const n=i.note||'',price=money(i.amount);
+  if(n.includes(price))return n.startsWith(i.name+' ×')?n:i.name+': '+n;
+  return i.name+': '+price+(n?' ('+n+')':'');
+}
 function applySingle(p,rows,storeId,date){
   const items=rows||p.items.map(i=>({name:i.name,amount:i.value,note:(i.note||'').replace(/\n/g,'; '),categoryId:i.categoryId}));
   hidePositions();
@@ -168,7 +174,7 @@ function applySingle(p,rows,storeId,date){
   const shop=storeId?storeById(storeId):null;
   document.getElementById('title').value=shop?shop.name:(p.unknownStore||'Kassenzettel');
   document.getElementById('date').value=date||(selectedDate||toISO(new Date()));
-  document.getElementById('notes').value=items.map(i=>i.name+' – '+money(i.amount)+(i.note?' ('+i.note+')':'')).join('\n');
+  document.getElementById('notes').value=items.map(noteLine).join('\n');
 }
 function showScanResult(p,raw,warnings,multi,headText){
   const box=scanBox();box.classList.remove('hidden');box.innerHTML='';
