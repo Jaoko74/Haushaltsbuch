@@ -18,7 +18,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 25 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 26 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -151,19 +151,20 @@ function saveScan(){
 }
 function cancelScan(){hidePositions();clearScanResult();scanParsed=null}
 function scanAsSingle(){
-  const rows=scanItems.map(i=>({name:i.name,amount:Number(i.amount),note:i.note}));
+  const rows=scanItems.map(i=>({name:i.name,amount:Number(i.amount),note:i.note,categoryId:i.categoryId}));
   applySingle(scanParsed,rows,document.getElementById('posStore').value,document.getElementById('posDate').value||(selectedDate||toISO(new Date())));
 }
 function applySingle(p,rows,storeId,date){
-  const items=rows||p.items.map(i=>({name:i.name,amount:i.value,note:(i.note||'').replace(/\n/g,'; ')}));
+  const items=rows||p.items.map(i=>({name:i.name,amount:i.value,note:(i.note||'').replace(/\n/g,'; '),categoryId:i.categoryId}));
   hidePositions();
-  scanMeta={header:p.header,guessCat:p.categoryId,items:items.map(i=>i.name)};
+  const ids=[...new Set(items.map(i=>i.categoryId))],same=ids.length===1?ids[0]:null;
+  scanMeta={auto:same,header:p.header,guessCat:same||p.categoryId,items:items.map(i=>i.name)};
   const sum=Math.round(items.reduce((a,i)=>a+(Number.isFinite(i.amount)?i.amount:0),0)*100)/100;
   const total=rows?(sum>0?sum:p.total):(p.total!==null?p.total:(sum>0?sum:null));
   populateStoreSelect();
   document.getElementById('amount').value=total!==null&&total!==undefined?Number(total).toFixed(2):'';
   document.getElementById('store').value=storeId||'';
-  document.getElementById('category').value=p.categoryId;
+  document.getElementById('category').value=same||p.categoryId;
   const shop=storeId?storeById(storeId):null;
   document.getElementById('title').value=shop?shop.name:(p.unknownStore||'Kassenzettel');
   document.getElementById('date').value=date||(selectedDate||toISO(new Date()));
@@ -194,7 +195,7 @@ function addStoreFromScan(name,btn){
 function learnFrom(record){
   if(record.type!=='expense')return;
   const guessed=scanMeta&&scanMeta.guessCat;
-  if(record.storeId)bump(learn.storeCat,record.storeId,record.categoryId,guessed&&guessed!==record.categoryId?2:1);
+  if(record.storeId&&!(scanMeta&&scanMeta.auto===record.categoryId))bump(learn.storeCat,record.storeId,record.categoryId,guessed&&guessed!==record.categoryId?2:1);
   if(scanMeta){
     if(record.storeId)scanMeta.header.forEach(t=>bump(learn.alias,t,record.storeId,1));
     const words=new Set();scanMeta.items.forEach(n=>wordsOf(n).forEach(w=>words.add(w)));
