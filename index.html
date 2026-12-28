@@ -10,7 +10,7 @@
 <script>
 window.addEventListener('error',function(e){try{var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#fff0ef;color:#a02020;border:1px solid #e45454;border-radius:12px;padding:10px;font:12px sans-serif';(document.body||document.documentElement).appendChild(b)}b.textContent='Fehler: '+(e.message||'unbekannt')+' (Zeile '+e.lineno+')'}catch(x){}});
 </script>
-<link rel="stylesheet" href="styles.css?v=26">
+<link rel="stylesheet" href="styles.css?v=27">
 </head>
 <body>
 <div class="app">
@@ -53,7 +53,7 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
     <button class="primary full" onclick="document.getElementById('receiptFile').click()">Foto aufnehmen oder Foto/PDF auswählen</button>
     <input id="receiptFile" class="hidden" type="file" accept="image/*,application/pdf" onchange="scanReceipt(event)">
     <div id="scanStatus" class="scanstatus hidden"></div>
-    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 26)</p>
+    <p class="hint">Das Foto wird nur auf deinem Gerät ausgewertet und nicht gespeichert. Beim ersten Mal wird die Texterkennung einmalig aus dem Internet geladen. (Version 27)</p>
   </div>
   <div id="posCard" class="card hidden">
     <div class="sectionhead"><h2>Erkannte Positionen</h2></div>
@@ -174,15 +174,15 @@ window.addEventListener('error',function(e){try{var b=document.getElementById('e
   <button class="tab" data-view="settings" onclick="showView('settings')"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span>Verwaltung</button>
 </div></nav>
 
-<script src="scan.js?v=26"></script>
-<script src="scan-image.js?v=26"></script>
-<script src="scan-crop.js?v=26"></script>
-<script src="scan-ui.js?v=26"></script>
-<script src="categories.js?v=26"></script>
-<script src="stores.js?v=26"></script>
-<script src="stats.js?v=26"></script>
-<script src="search.js?v=26"></script>
-<script src="picker.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="scan.js?v=27"></script>
+<script src="scan-image.js?v=27"></script>
+<script src="scan-crop.js?v=27"></script>
+<script src="scan-ui.js?v=27"></script>
+<script src="categories.js?v=27"></script>
+<script src="stores.js?v=27"></script>
+<script src="stats.js?v=27"></script>
+<script src="search.js?v=27"></script>
+<script src="picker.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>

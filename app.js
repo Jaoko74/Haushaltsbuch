@@ -16,7 +16,9 @@ function loadSettings(){const x=readSaved(),st=x&&x.settings;return {webLogos:st
 let scanMeta=null;
 let categories=loadCategories(),entries=loadEntries(),stores=loadStores(),learn=loadLearn(),settings=loadSettings();
 let viewMonth=new Date(),selectedDate=toISO(new Date()),formType='expense',editingId=null,chartType='pie';
-function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings}))}
+/* A bis Z, "Rest" und "Sonstiges" ans Ende (Gruppen behalten ihre Reihenfolge) */
+function byName(a,b){const last=x=>/\(Rest\)|\(Sonstiges\)|^Sonstig/.test(x.name)?1:0;return last(a)-last(b)||a.name.localeCompare(b.name,'de')}
+function persist(){categories.sort(byName);stores.sort(byName);localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings}))}
 function toISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function money(n){return Number(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'}).replace(/\s€/,'€')}
 function monthKey(d){return (d||'').slice(0,7)}
