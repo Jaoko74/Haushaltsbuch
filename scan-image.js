@@ -99,3 +99,26 @@ function prepareImage(file){
     img.src=url;
   });
 }
+
+/* PDF-Scans (z. B. aus Notizen oder Dateien): Seiten untereinander zu einem Bild machen */
+const PDFJS_BASE='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+function isPdf(file){return file.type==='application/pdf'||/\.pdf$/i.test(file.name||'')}
+function loadPdfJs(){
+  if(window.pdfjsLib)return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src=PDFJS_BASE+'pdf.min.js';s.onload=res;s.onerror=()=>rej(new Error('offline'));document.head.append(s)});
+}
+async function pdfToImage(file){
+  await loadPdfJs();
+  pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+'pdf.worker.min.js';
+  let pdf;try{pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise}catch(e){throw new Error('image')}
+  const pages=[];
+  for(let n=1;n<=Math.min(pdf.numPages,3);n++){
+    const page=await pdf.getPage(n),base=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(1600/base.width,3200/base.height)});
+    const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+    await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;pages.push(c);
+  }
+  const out=document.createElement('canvas');out.width=Math.max(...pages.map(c=>c.width));out.height=pages.reduce((a,c)=>a+c.height,0);
+  const x=out.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,out.width,out.height);
+  let y=0;pages.forEach(c=>{x.drawImage(c,0,y);y+=c.height});
+  return new Promise((res,rej)=>out.toBlob(b=>b?res(b):rej(new Error('image')),'image/png'));
+}
