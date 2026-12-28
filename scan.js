@@ -130,7 +130,7 @@ function fuelName(n){const m=String(n).match(/(super\s*e\s*\d+|super\s*plus|v-?p
 const GARBLED=/^(.*?[A-Za-zÄÖÜäöü]{2,}.*?)\s+([0-9gGiIlLoOsS|]{1,3})\s?[.,]\s?([0-9gGiIlLoOsS|)\]]{1,2})\s*(?:EUR|€)?[\s#*A-Z"”'’.,;:)(\]\[|]*$/;
 function letterCount(s){return (String(s).match(/[A-Za-zÄÖÜäöüß]/g)||[]).length}
 function toTitle(n){if(letterCount(n)>3&&n===n.toUpperCase())return n.toLowerCase().replace(/(^|[\s\-\/])([a-zäöüß])/g,(m,a,b)=>a+b.toUpperCase());return n}
-function cleanName(s){return toTitle(String(s).replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[A-Za-z]?\d{4,}\s+/,'').replace(/\d+\s*[xX*×]\s*$/,'').replace(/^\d{3,}\s+/,'').replace(/\bEUR\b/gi,'').replace(/[\s.:*\-_]+$/,'').replace(/\s+/g,' ').trim())}
+function cleanName(s){return toTitle(String(s).replace(/^\W*(pfand|leergut)\s+\d+[.,]\d{2}.*$/i,'$1').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[A-Za-z]?\d{4,}\s+/,'').replace(/\d+\s*[xX*×]\s*$/,'').replace(/^\d{3,}\s+/,'').replace(/\bEUR\b/gi,'').replace(/[\s.:*\-_]+$/,'').replace(/\s+/g,' ').trim())}
 function moneyP(p){const r=Math.round(p*100)/100;return Math.abs(r-p)<0.0005?money(p):p.toLocaleString('de-DE',{minimumFractionDigits:3,maximumFractionDigits:3})+'€'}
 function num(s){return parseFloat(String(s).replace(/\./g,'').replace(',','.'))}
 function qtyInfo(str){
@@ -159,7 +159,8 @@ function guessItemCategory(storeId,name,fullText){
   const sc={};
   wordsOf(name).forEach(w=>{const e=learn.word[w];if(!e)return;const tot=Object.values(e).reduce((a,b)=>a+b,0);for(const k in e)sc[k]=(sc[k]||0)+e[k]/tot});
   const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];
-  if(best&&best[1]>=0.7&&expIds.has(best[0]))return best[0];
+  const rule=ITEM_RULES.find(([re,c])=>re.test(name)&&expIds.has(c));
+  if(best&&best[1]>=0.7&&expIds.has(best[0])&&!(best[0]==='food'&&rule))return best[0];
   for(const [re,c] of ITEM_RULES){if(re.test(name)&&expIds.has(c))return c}
   return guessCategory(storeId,fullText,'');
 }
