@@ -330,4 +330,18 @@ function renderCategories(){
   });
 }
 if(!((readSaved()||{}).catVersion>=2))migrateCatsData(entries,learn);
+/* Nur trennen, wenn ein Wort allein nicht in eine Zeile passt */
+const HY_SEL='.catitem strong,.storeitem strong,.stats-category-name,.legenditem span,.entrycategory,.entrytitle,.sum small';
+const measureCtx=document.createElement('canvas').getContext('2d');let hyQueued=false;
+function fixHyphens(){
+  hyQueued=false;
+  document.querySelectorAll(HY_SEL).forEach(el=>{
+    const width=el.clientWidth||el.parentElement.clientWidth;if(!width)return;
+    const st=getComputedStyle(el);measureCtx.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily;
+    el.classList.toggle('hy',el.textContent.split(/[\s\/\-]+/).some(w=>measureCtx.measureText(w).width>width+0.5));
+  });
+}
+function queueHyphens(){if(!hyQueued){hyQueued=true;requestAnimationFrame(fixHyphens)}}
+new MutationObserver(queueHyphens).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',queueHyphens);window.addEventListener('resize',queueHyphens);
 init();

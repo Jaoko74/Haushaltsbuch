@@ -153,4 +153,5 @@ textarea{min-height:150px;resize:vertical;line-height:1.5}.row{display:grid;grid
 .crophandle{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #fff;background:rgba(52,120,246,.35);touch-action:none}
 .cropbtns{display:flex;gap:8px;padding:12px}.cropbtns button{flex:1}
 /* Silbentrennung mit Bindestrich */
-.catitem strong,.storeitem strong,.stats-category-name,.legenditem span,.entrycategory,.entrytitle,.sum small{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word;min-width:0}
+.catitem strong,.storeitem strong,.stats-category-name,.legenditem span,.entrycategory,.entrytitle,.sum small{-webkit-hyphens:manual;hyphens:manual;overflow-wrap:break-word;min-width:0}
+.hy{-webkit-hyphens:auto!important;hyphens:auto!important}
