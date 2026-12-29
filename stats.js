@@ -1,5 +1,9 @@
 /* Monatsauswertung: Gruppen, Kategorien, Einkaufsorte */
-let statsMode='group';
+let statsMode='group',statsPeriod='month',statsYear=new Date().getFullYear();
+function setStatsPeriod(p){
+  if(p==='year'&&statsPeriod!=='year')statsYear=Number(document.getElementById('statsMonth').value.slice(0,4))||new Date().getFullYear();
+  statsPeriod=p;['month','year'].forEach(k=>document.getElementById('period_'+k).classList.toggle('active',k===p));renderStats();
+}
 function setStatsMode(m){statsMode=m;['group','category','store'].forEach(k=>{const b=document.getElementById('mode_'+k);if(b)b.classList.toggle('active',k===m)});renderStats()}
 function chartColorForShop(sh){if(!sh)return '#b0b3bd';const c=sh.color||'#7c8798';return lumaOf(c)>0.85?((sh.fg&&lumaOf(sh.fg)<0.8)?sh.fg:'#9aa0ad'):c}
 function buildStats(exp){
@@ -64,8 +68,11 @@ function statsAccordion(d,expenses,sub){
 }
 function renderStats(){
   const key=document.getElementById('statsMonth').value||monthKey(toISO(new Date()));
-  document.getElementById('statsMonth').value=key;document.getElementById('statsMonthName').textContent=monthTitle(key);
-  const list=entries.filter(e=>monthKey(e.date)===key),exp=list.filter(e=>e.type==='expense');
+  const yr=statsPeriod==='year';
+  document.getElementById('statsMonth').value=key;document.getElementById('statsMonthName').textContent=yr?String(statsYear):monthTitle(key);
+  document.getElementById('statsMonth').classList.toggle('hidden',yr);document.querySelector('#statsMonth').parentNode.querySelector('.pickmark').classList.toggle('hidden',yr);
+  document.getElementById('statsBalanceLabel').textContent=yr?'Jahressaldo':'Monatssaldo';
+  const list=entries.filter(e=>yr?String(e.date).startsWith(statsYear+'-'):monthKey(e.date)===key),exp=list.filter(e=>e.type==='expense');
   const expenses=sum(list,'expense'),income=sum(list,'income');
   document.getElementById('statsExpense').textContent=money(expenses);
   document.getElementById('statsIncome').textContent=money(income);
@@ -76,7 +83,7 @@ function renderStats(){
   const data=buildStats(exp);
   drawChart(chartData(data),expenses);
   const details=document.getElementById('statsDetails');details.innerHTML='';
-  if(!data.length){details.innerHTML='<div class="empty">In diesem Monat sind noch keine Ausgaben vorhanden.</div>';return}
+  if(!data.length){details.innerHTML='<div class="empty">'+(yr?'In diesem Jahr':'In diesem Monat')+' sind noch keine Ausgaben vorhanden.</div>';return}
   data.forEach(d=>details.append(statsAccordion(d,expenses,false)));
 }
 function setChart(type){chartType=type;document.getElementById('pieBtn').classList.toggle('active',type==='pie');document.getElementById('barBtn').classList.toggle('active',type==='bar');renderStats()}

@@ -30,18 +30,19 @@ function parseAmounts(line){
 }
 function findDate(lines){
   const now=new Date(),limit=new Date(now.getFullYear(),now.getMonth(),now.getDate()+2);
-  for(const fourDigits of [true,false]){
-    const re=/(?:^|[^\d])(\d{1,2})[.,\/-]\s?(\d{1,2})[.,\/-]\s?(\d{4}|\d{2})(?!\d)/g;
-    for(const l of lines){let m;re.lastIndex=0;
-      while((m=re.exec(l))){
-        if(fourDigits&&m[3].length!==4)continue;
-        let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;
-        if(d<1||d>31||mo<1||mo>12||y<2000)continue;
-        const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt>limit)continue;
-        return toISO(dt);
-      }}
-  }
-  return null;
+  // Alle Daten zählen: das häufigste gewinnt, bei Gleichstand vierstelliges Jahr, sonst das erste
+  const found=new Map();
+  const re=/(?:^|[^\d])(\d{1,2})[.,\/-]\s?(\d{1,2})[.,\/-]\s?(\d{4}|\d{2})(?!\d)/g;
+  for(const l of lines){let m;re.lastIndex=0;
+    while((m=re.exec(l))){
+      let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;
+      if(d<1||d>31||mo<1||mo>12||y<2000)continue;
+      const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt>limit)continue;
+      const key=toISO(dt),e=found.get(key)||{key,count:0,full:0};
+      e.count++;if(m[3].length===4)e.full=1;found.set(key,e);
+    }}
+  const best=[...found.values()].sort((a,b)=>b.count-a.count||b.full-a.full)[0];
+  return best?best.key:null;
 }
 function headerTokens(lines){
   const seen=new Set(),head=[];
@@ -104,6 +105,7 @@ function guessCategory(storeId,fullText,itemsText){
   return expIds.has(id)?id:'other-exp';
 }
 const ITEM_RULES=[
+[/salat[ -]?(fr|so[sß]|sauce|dressing|creme)|dressing/i,'food'],
 [/lotto|toto\b|eurojackpot|rubbellos|gl[üu]cksspirale/i,'lotto'],
 [/benzin|diesel|super\s*e\s*\d+|super\s*plus|v-?power|ultimate|adblue|kraftstoff|zapfs/i,'fuel'],
 [/scheibenw|motor[öo]l|waschanlage|autow[äa]sche|t[üu]v\b|reifen|werkstatt/i,'car'],

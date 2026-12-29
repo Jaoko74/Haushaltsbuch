@@ -42,7 +42,7 @@ function showView(name){
 function openPicker(i){try{i.showPicker()}catch(e){}}
 function monthTitle(key){return new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(parseDate(key+'-01'))}
 function pickCalendarMonth(v){if(v){viewMonth=parseDate(v+'-01');selectedDate=null}renderCalendar()}
-function changeStatsMonth(delta){const el=document.getElementById('statsMonth'),d=parseDate((el.value||monthKey(toISO(new Date())))+'-01');el.value=monthKey(toISO(new Date(d.getFullYear(),d.getMonth()+delta,1)));renderStats()}
+function changeStatsMonth(delta){if(statsPeriod==='year'){statsYear+=delta;renderStats();return}const el=document.getElementById('statsMonth'),d=parseDate((el.value||monthKey(toISO(new Date())))+'-01');el.value=monthKey(toISO(new Date(d.getFullYear(),d.getMonth()+delta,1)));renderStats()}
 function changeMonth(delta){viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+delta,1);selectedDate=null;renderCalendar()}
 function goToday(){const now=new Date();selectedDate=toISO(now);viewMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar()}
 function renderAll(){renderCalendar();populateCategorySelect();populateStoreSelect();renderCategories();renderStats();callScan('renderLearnInfo')}

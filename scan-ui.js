@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 31 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 33 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -142,6 +142,7 @@ function saveScan(){
   if(!scanItems.length){alert('Es sind keine Positionen vorhanden.');return}
   for(let i=0;i<scanItems.length;i++){const a=Number(scanItems[i].amount);if(scanItems[i].amount===''||!Number.isFinite(a)||a<=0){alert('Bitte gib bei Position '+(i+1)+' einen gültigen Betrag ein.');return}}
   const base=Date.now(),n=scanItems.length;
+  if(scanReport){scanReport.saved=scanItems.map(i=>reportRow((i.name||'').trim(),Number(i.amount),i.categoryId,i.note));scanReport.date+=' (gespeichert: '+date+')';storeReport()}
   scanItems.forEach((it,i)=>{
     const rec={id:base+(n-i),type:'expense',amount:Math.round(Number(it.amount)*100)/100,categoryId:it.categoryId,storeId,title:(it.name||'').trim()||cat(it.categoryId).name,date,notes:(it.note||'').trim()};
     entries.unshift(rec);
@@ -192,7 +193,30 @@ function applySingle(p,rows,storeId,date){
   document.getElementById('date').value=date||(selectedDate||toISO(new Date()));
   document.getElementById('notes').value=items.map(noteLine).join('\n');
 }
+const REPORT_KEY='haushaltsbuch_scanbericht_v1';
+let scanReport=null;
+function storeReport(){try{localStorage.setItem(REPORT_KEY,JSON.stringify(scanReport))}catch(e){}}
+function reportRow(name,amount,categoryId,note){return (name||'(ohne Name)')+' | '+(amount===''||amount===null?'?':money(amount))+' | '+cat(categoryId).name+(note?' | '+note.replace(/\n/g,'; '):'')}
+function reportText(r){
+  const open=!r.saved&&scanItems.length?scanItems.map(i=>reportRow(i.name,i.amount,i.categoryId,i.note)):null;
+  return ['SCAN-BERICHT · '+SCAN_VERSION,r.info,'','ERKANNT:','Geschäft: '+r.shop+' · Datum: '+r.date+' · Summe: '+r.total,...r.detected,'',
+    r.saved?'GESPEICHERT (nach Korrektur):':'NOCH NICHT GESPEICHERT, aktueller Stand:',...(r.saved||open||['-']),'','ERKANNTER TEXT:',r.raw]
+    .join('\n').replace(/\d{8,}|[Xx*#]{4,}[ -]?\d{2,4}/g,'[entfernt]');
+}
+function shareScanReport(){
+  let r=scanReport;if(!r){try{r=JSON.parse(localStorage.getItem(REPORT_KEY))}catch(e){}}
+  if(!r){alert('Es gibt noch keinen Scan-Bericht. Scanne zuerst einen Bon.');return}
+  const file=new File([reportText(r)],'scan-bericht_'+toISO(new Date())+'.txt',{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return}
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function showScanResult(p,raw,warnings,multi,headText){
+  if(!scanReport||scanReport.raw!==raw){
+    const s=p.storeId?storeById(p.storeId):null;
+    scanReport={raw,info:scanDebug,shop:s?s.name:(p.unknownStore||'nicht erkannt'),date:p.date||'nicht erkannt',total:p.total!==null?money(p.total):'nicht erkannt',
+      detected:p.items.map(i=>reportRow(i.name,i.value,i.categoryId,i.note)),saved:null};
+    storeReport();
+  }
   const box=scanBox();box.classList.remove('hidden');box.innerHTML='';
   const head=document.createElement('div');head.className='scanok';
   head.textContent=headText||(multi?'✓ '+p.items.length+(p.items.length===1?' Position':' Positionen')+' erkannt. Bitte unten prüfen und anpassen.':'✓ Kassenzettel gelesen. Einzelne Positionen konnten nicht getrennt werden, die Daten stehen im Formular unten.');box.append(head);
@@ -206,6 +230,7 @@ function showScanResult(p,raw,warnings,multi,headText){
   const hint=document.createElement('div');hint.className='hint';hint.textContent='Die App lernt aus deinen Korrekturen, sobald du speicherst.';box.append(hint);
   const det=document.createElement('details'),sum=document.createElement('summary'),pre=document.createElement('pre');
   sum.textContent='Erkannten Text anzeigen';pre.textContent=(scanDebug?'['+scanDebug+']\n\n':'')+raw;det.append(sum,pre);box.append(det);
+  const share=document.createElement('button');share.type='button';share.className='secondary';share.textContent='Scan-Bericht teilen';share.onclick=shareScanReport;box.append(share);
 }
 function addStoreFromScan(name,btn){
   let shop=stores.find(s=>s.name.toLowerCase()===name.toLowerCase());
@@ -218,6 +243,7 @@ function learnFrom(record){
   if(record.type!=='expense')return;
   const guessed=scanMeta&&scanMeta.guessCat;
   if(record.storeId&&!(scanMeta&&scanMeta.auto===record.categoryId))bump(learn.storeCat,record.storeId,record.categoryId,guessed&&guessed!==record.categoryId?2:1);
+  if(scanMeta&&scanReport){scanReport.saved=[reportRow(record.title,record.amount,record.categoryId,record.notes)];storeReport()}
   if(scanMeta){
     if(record.storeId)scanMeta.header.forEach(t=>bump(learn.alias,t,record.storeId,1));
     const words=new Set();scanMeta.items.forEach(n=>wordsOf(n).forEach(w=>words.add(w)));
