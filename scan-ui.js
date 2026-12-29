@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 29 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 30 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -150,7 +150,8 @@ function saveScan(){
   if(storeId&&scanParsed)scanParsed.header.forEach(t=>bump(learn.alias,t,storeId,1));
   selectedDate=date;viewMonth=parseDate(date);persist();resetForm();showView('calendar');renderCalendar();renderLearnInfo();
 }
-function cancelScan(){hidePositions();clearScanResult();scanParsed=null}
+// Formular leeren wie beim Start der App (auch die Kategorie)
+function cancelScan(){resetForm();const c=document.getElementById('category');const d=[...c.options].findIndex(o=>o.defaultSelected);c.selectedIndex=d<0?0:d;scanParsed=null;scanBackup=null}
 // Von "eine Buchung" zurück zu den Positionen
 function backToPositions(){
   const store=document.getElementById('store').value,date=document.getElementById('date').value;
@@ -160,7 +161,7 @@ function backToPositions(){
   renderPositions();
   document.getElementById('posCard').classList.remove('hidden');document.getElementById('formCard').classList.add('hidden');
 }
-function cancelSingle(){resetForm();scanParsed=null;scanBackup=null}
+function cancelSingle(){cancelScan()}
 function scanAsSingle(){
   const rows=scanItems.map(i=>({name:i.name,amount:Number(i.amount),note:i.note,categoryId:i.categoryId}));
   applySingle(scanParsed,rows,document.getElementById('posStore').value,document.getElementById('posDate').value||(selectedDate||toISO(new Date())));
