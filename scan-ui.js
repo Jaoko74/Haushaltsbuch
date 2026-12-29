@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 30 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 31 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -107,6 +107,8 @@ function applyReceipt(text){
 function renderPositions(){
   const list=document.getElementById('posList');list.innerHTML='';
   scanItems.forEach(it=>list.append(posRow(it)));updatePosSum();
+  // Bei genau einer Position bringt "eine Buchung" nichts
+  document.getElementById('posSingleBtn').classList.toggle('hidden',scanItems.length===1);
 }
 function posRow(it){
   const row=document.createElement('div'),topRow=document.createElement('div'),bottomRow=document.createElement('div');
