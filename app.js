@@ -140,7 +140,7 @@ function editEntry(id){
 function resetForm(){
   editingId=null;scanMeta=null;callScan('clearScanResult');callScan('hidePositions');formType='expense';document.getElementById('amount').value='';document.getElementById('title').value='';document.getElementById('notes').value='';
   document.getElementById('date').value=selectedDate||toISO(new Date());document.getElementById('store').value='';document.getElementById('formTitle').textContent='Neue Buchung';
-  document.getElementById('cancelEdit').classList.add('hidden');setType('expense');
+  document.getElementById('cancelEdit').classList.add('hidden');document.getElementById('category').value='';setType('expense');
 }
 function deleteEntry(id){if(!confirm('Diese Buchung wirklich löschen?'))return;entries=entries.filter(e=>String(e.id)!==String(id));persist();renderAll()}
 function removeCategory(id){
@@ -282,8 +282,9 @@ function fillCategorySelect(sel,type){
     const og=document.createElement('optgroup');og.label=gn;
     list.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.icon+' '+c.name;og.append(o)});sel.append(og);
   });
+  if(sel.id==='category'&&type==='expense'){const o=document.createElement('option');o.value='';o.textContent='Bitte wählen';sel.prepend(o)}
   const all=[...sel.options].map(o=>o.value);
-  if(all.includes(old))sel.value=old;else{const dflt=type==='expense'?'food':'salary';if(all.includes(dflt))sel.value=dflt}
+  if(all.includes(old))sel.value=old;else{const dflt=type==='expense'?(sel.id==='category'?'':'food'):'salary';if(all.includes(dflt))sel.value=dflt}
 }
 function populateCategorySelect(){const s=document.getElementById('category');if(s)fillCategorySelect(s,formType)}
 function groupOf(c){return CAT_GROUPS.find(g=>g.name===c.group)||{name:(c.group&&c.group!=='Einnahmen')?c.group:'Eigene',icon:'🏷️',color:'#8a8f9c'}}

@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 34 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 35 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -197,10 +197,19 @@ const REPORT_KEY='haushaltsbuch_scanbericht_v1';
 let scanReport=null;
 function storeReport(){try{localStorage.setItem(REPORT_KEY,JSON.stringify(scanReport))}catch(e){}}
 function reportRow(name,amount,categoryId,note){return (name||'(ohne Name)')+' | '+(amount===''||amount===null?'?':money(amount))+' | '+cat(categoryId).name+(note?' | '+note.replace(/\n/g,'; '):'')}
+function cleanReportRaw(raw){
+  let skip=0;
+  return raw.split('\n').map(l=>{
+    if(/name des unternehmens|adresse des unternehmens/i.test(l)){skip=6;return '[Firmendaten entfernt]'}
+    if(skip){if(/weitere info|betrag|karte akz/i.test(l))skip=0;else{skip--;return null}}
+    if(/kennzeichen/i.test(l))return 'Kennzeichen [entfernt]';
+    return l;
+  }).filter(l=>l!==null).join('\n');
+}
 function reportText(r){
   const open=!r.saved&&scanItems.length?scanItems.map(i=>reportRow(i.name,i.amount,i.categoryId,i.note)):null;
   return ['SCAN-BERICHT · '+SCAN_VERSION,r.info,'','ERKANNT:','Geschäft: '+r.shop+' · Datum: '+r.date+' · Summe: '+r.total,...r.detected,'',
-    r.saved?'GESPEICHERT (nach Korrektur):':'NOCH NICHT GESPEICHERT, aktueller Stand:',...(r.saved||open||['-']),'','ERKANNTER TEXT:',r.raw]
+    r.saved?'GESPEICHERT (nach Korrektur):':'NOCH NICHT GESPEICHERT, aktueller Stand:',...(r.saved||open||['-']),'','ERKANNTER TEXT:',cleanReportRaw(r.raw)]
     .join('\n').replace(/\d{8,}|[Xx*#]{4,}[ -]?\d{2,4}/g,'[entfernt]');
 }
 function shareScanReport(){

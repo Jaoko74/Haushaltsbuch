@@ -30,7 +30,7 @@ const CAT_TABLE=[
 ['travel','Urlaub & Reisen','✈️','Freizeit & Genuss'],
 ['lotto','Lotto','🍀','Freizeit & Genuss'],
 ['fuel','Kraftstoff & Laden','⛽','Auto & Mobilität'],
-['car','Auto (Werkstatt, TÜV)','🚗','Auto & Mobilität'],
+['car','Auto (Werkstatt, Wäsche, TÜV)','🚗','Auto & Mobilität'],
 ['transit','Bus, Bahn & Parken','🚆','Auto & Mobilität'],
 ['home','Wohnen (Miete, Kredit)','🏠','Wohnen & Haushalt'],
 ['utilities','Nebenkosten & Energie','💡','Wohnen & Haushalt'],

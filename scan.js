@@ -105,6 +105,10 @@ function guessCategory(storeId,fullText,itemsText){
   return expIds.has(id)?id:'other-exp';
 }
 const ITEM_RULES=[
+[/american\s*sandw/i,'bread'],
+[/jogh\w*\.?\s*grie/i,'dairy'],
+[/erdn(ü|ue)sse/i,'sweets'],
+[/messmer/i,'drinks'],
 [/salat[ -]?(fr|so[sß]|sauce|dressing|creme)|dressing/i,'food'],
 [/lotto|toto\b|eurojackpot|rubbellos|gl[üu]cksspirale/i,'lotto'],
 [/benzin|diesel|super\s*e\s*\d+|super\s*plus|v-?power|ultimate|adblue|kraftstoff|zapfs/i,'fuel'],
@@ -244,6 +248,8 @@ function parseReceipt(text){
     warnings.push('Die erkannten Positionen ergeben '+money(itemsSum)+', die Endsumme ist '+money(total)+'. Es fehlen oder stimmen evtl. einzelne Positionen.');
   }
   const storeId=findStore(lines);
+  const ABBR=[[/\bbanane(?= banderole)/i,'Bananen'],[/\bschb\b\.?/i,'Scheiben'],[/american sandwi\b\.?/i,'American Sandwich'],[/\bjogh\.? grie\.? art\b/i,'Joghurt griechischer Art'],[/erdn(ue|ü)sse 0\.\s?salz/i,'Erdnüsse ohne Salz'],[/messmer himmel\b/i,'Messmer Himmelzauber Tee'],[/butterspekulatiu\b/i,'Butterspekulatius']];
+  items.forEach(it=>ABBR.forEach(([re,full])=>{const old=it.name;it.name=old.replace(re,full);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)}));
   items.forEach(it=>{it.raw=it.name;const k=normTok(it.name);if(learn.name&&learn.name[k])it.name=learn.name[k]});
   items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '))});
   const itemsText=items.map(i=>i.name).join(' '),categoryId=guessCategory(storeId,lines.join(' '),itemsText);
