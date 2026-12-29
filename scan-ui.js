@@ -9,7 +9,8 @@ function setScanStatus(text,progress){
 }
 function setScanError(text){const box=scanBox();box.classList.remove('hidden');box.innerHTML='';const t=document.createElement('div');t.className='scanerr';t.textContent=text;box.append(t)}
 function clearScanResult(){const box=scanBox();if(box){box.classList.add('hidden');box.innerHTML=''}}
-function hidePositions(){scanItems=[];const p=document.getElementById('posCard'),f=document.getElementById('formCard');if(p)p.classList.add('hidden');if(f)f.classList.remove('hidden')}
+let scanBackup=null;
+function hidePositions(){const sb=document.getElementById('singleBack');if(sb)sb.classList.add('hidden');scanItems=[];const p=document.getElementById('posCard'),f=document.getElementById('formCard');if(p)p.classList.add('hidden');if(f)f.classList.remove('hidden')}
 function loadTesseract(){
   if(window.Tesseract)return Promise.resolve();
   if(!tesseractPromise)tesseractPromise=new Promise((res,rej)=>{
@@ -18,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 28 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 29 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -150,6 +151,16 @@ function saveScan(){
   selectedDate=date;viewMonth=parseDate(date);persist();resetForm();showView('calendar');renderCalendar();renderLearnInfo();
 }
 function cancelScan(){hidePositions();clearScanResult();scanParsed=null}
+// Von "eine Buchung" zurück zu den Positionen
+function backToPositions(){
+  const store=document.getElementById('store').value,date=document.getElementById('date').value;
+  const items=scanBackup||[];hidePositions();scanItems=items;scanMeta=null;
+  populatePosStore();document.getElementById('posStore').value=store;
+  if(date)document.getElementById('posDate').value=date;
+  renderPositions();
+  document.getElementById('posCard').classList.remove('hidden');document.getElementById('formCard').classList.add('hidden');
+}
+function cancelSingle(){resetForm();scanParsed=null;scanBackup=null}
 function scanAsSingle(){
   const rows=scanItems.map(i=>({name:i.name,amount:Number(i.amount),note:i.note,categoryId:i.categoryId}));
   applySingle(scanParsed,rows,document.getElementById('posStore').value,document.getElementById('posDate').value||(selectedDate||toISO(new Date())));
@@ -162,7 +173,9 @@ function noteLine(i){
 }
 function applySingle(p,rows,storeId,date){
   const items=rows||p.items.map(i=>({name:i.name,amount:i.value,note:(i.note||'').replace(/\n/g,'; '),categoryId:i.categoryId}));
+  scanBackup=scanItems.slice();
   hidePositions();
+  document.getElementById('singleBack').classList.remove('hidden');
   const ids=[...new Set(items.map(i=>i.categoryId))],same=ids.length===1?ids[0]:null;
   scanMeta={auto:same,header:p.header,guessCat:same||p.categoryId,items:items.map(i=>i.name)};
   const sum=Math.round(items.reduce((a,i)=>a+(Number.isFinite(i.amount)?i.amount:0),0)*100)/100;

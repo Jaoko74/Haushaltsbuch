@@ -151,7 +151,7 @@ function qtyInfo(str){
   if(m){const pr=num(m[1]),prs=m[1].replace('.',',');
     return {index:m.index,length:m[0].length,total:null,kind:'fuel',attach:true,note:(name,val)=>(val&&pr>0?fmtL(val/pr)+'l ':'')+'à '+prs+'€/l'+(val?' = '+money(val):'')};}
   m=str.match(/(\d{1,2})\s*(?:stk\.?|st\.?)?\s*[xX*×]\s*(\d{1,3}(?:\.\d{3})*[.,]\d{2})\s*(?:€|eur)?/i);
-  if(m){const n=parseInt(m[1],10),p=num(m[2]);return {index:m.index,length:m[0].length,total:n*p,kind:'count',note:(name,val)=>name+' × '+n+' à '+money(p)+' = '+money(val!=null?val:Math.round(n*p*100)/100)}}
+  if(m){const n=parseInt(m[1],10),p=num(m[2]);return {index:m.index,length:m[0].length,total:n*p,kind:'count',note:(name,val)=>n===1?'':name+' × '+n+' à '+money(p)+' = '+money(val!=null?val:Math.round(n*p*100)/100)}}
   return null;
 }
 function guessItemCategory(storeId,name,fullText){
@@ -192,7 +192,7 @@ function parseReceipt(text){
       if(pm){n=parseFloat(pm[1].replace(',','.'));u=pm[2].toLowerCase();nm=cleanName(pm[3])}
       const val=a.length>=2?Math.round(last.value*100)/100:Math.round((n?n*unit:unit)*100)/100;
       let note='';
-      if(n)note=(u.startsWith('st')||u==='x')?nm+' × '+n+' à '+money(unit)+' = '+money(val):pm[1]+u+' à '+money(unit)+'/'+um[2].toLowerCase()+' = '+money(val);
+      if(n)note=(u.startsWith('st')||u==='x')?n===1?'':nm+' × '+n+' à '+money(unit)+' = '+money(val):pm[1]+u+' à '+money(unit)+'/'+um[2].toLowerCase()+' = '+money(val);
       items.push({name:nm,value:val,note});prevPlain=null;pending=null;return;
     }
     const q=qtyInfo(clean);
