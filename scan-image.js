@@ -113,12 +113,12 @@ async function pdfToImage(file){
   let pdf;try{pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise}catch(e){throw new Error('image')}
   const pages=[];
   for(let n=1;n<=Math.min(pdf.numPages,3);n++){
-    const page=await pdf.getPage(n),base=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(1600/base.width,3200/base.height)});
+    const page=await pdf.getPage(n),base=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(1600/base.width,6000/base.height)});
     const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
     await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;pages.push(c);
   }
   const out=document.createElement('canvas');out.width=Math.max(...pages.map(c=>c.width));out.height=pages.reduce((a,c)=>a+c.height,0);
   const x=out.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,out.width,out.height);
   let y=0;pages.forEach(c=>{x.drawImage(c,0,y);y+=c.height});
-  return new Promise((res,rej)=>out.toBlob(b=>b?res(b):rej(new Error('image')),'image/png'));
+  return new Promise((res,rej)=>out.toBlob(b=>{if(!b)return rej(new Error('image'));b.noCut=true;res(b)},'image/png'));
 }

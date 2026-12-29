@@ -129,7 +129,7 @@ const ITEM_RULES=[
 [/socken|str[üu]mpf|unterhose|t-?shirt|jacke|pullover|schuhe/i,'clothes']
 ];
 function fuelName(n){const m=String(n).match(/(super\s*e\s*\d+|super\s*plus|v-?power(?:\s*diesel)?|ultimate\s*\d*|diesel|adblue)/i);return m?m[1].toLowerCase().replace(/\s+/g,' ').trim().replace(/(^|\s|-)([a-z])/g,(x,a,b)=>a+b.toUpperCase()):n}
-const GARBLED=/^(.*?[A-Za-zÄÖÜäöü]{2,}.*?)\s+([0-9gGiIlLoOsS|]{1,3})\s?[.,]\s?([0-9gGiIlLoOsS|)\]]{1,2})\s*(?:EUR|€)?[\s#*A-Z"”'’.,;:)(\]\[|]*$/;
+const GARBLED=/^(.*?[A-Za-zÄÖÜäöü]{2,}.*?)\s+([0-9gGiIlLoOsS|]{1,3})\s?[.,]\s?([0-9gGiIlLoOsS|)\]]{1,2})\s*(?:EUR|€)?[\s#*A-Z"”'’.,;:)(\]\[|+\-]*$/;
 function letterCount(s){return (String(s).match(/[A-Za-zÄÖÜäöüß]/g)||[]).length}
 function toTitle(n){if(letterCount(n)>3&&n===n.toUpperCase())return n.toLowerCase().replace(/(^|[\s\-\/])([a-zäöüß])/g,(m,a,b)=>a+b.toUpperCase());return n}
 function cleanName(s){return toTitle(String(s).replace(/^\W*(pfand|leergut)\s+\d+[.,]\d{2}.*$/i,'$1').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[A-Za-z]?\d{4,}\s+/,'').replace(/\d+\s*[xX*×]\s*$/,'').replace(/^\d{3,}\s+/,'').replace(/\bEUR\b/gi,'').replace(/[\s.:*\-_]+$/,'').replace(/\s+/g,' ').trim())}
@@ -172,7 +172,7 @@ function parseReceipt(text){
   let total=null,totalIdx=-1,totalFound=false;
   for(let i=0;i<lines.length;i++){
     const l=lines[i];if(!(STRONG.test(l)||SUMLIKE.test(l))||WEAK.test(l))continue;
-    let a=parseAmounts(l);if(!a.length&&lines[i+1])a=parseAmounts(lines[i+1]);
+    let a=parseAmounts(l);if(!a.length&&lines[i+1]&&!/\d\s?[.,]\s?\d/.test(l))a=parseAmounts(lines[i+1]);
     if(a.length&&a[a.length-1].value>0){total=a[a.length-1].value;totalIdx=i;totalFound=true;break}
   }
   const items=[];let pending=null,prevPlain=null;
