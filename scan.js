@@ -104,7 +104,10 @@ function guessCategory(storeId,fullText,itemsText){
   }
   return expIds.has(id)?id:'other-exp';
 }
+/* Essen von der warmen Theke */
+const HOT_COUNTER=/(fleisch|leber)\s*-?k(ä|ae)se?\s*-?(br(ö|oe|\.|\b)|semmel|weck)/i;
 const ITEM_RULES=[
+[HOT_COUNTER,'restaurant'],
 [/american\s*sandw/i,'bread'],
 [/jogh\w*\.?\s*grie/i,'dairy'],
 [/erdn(ü|ue)sse/i,'sweets'],
@@ -166,7 +169,7 @@ function guessItemCategory(storeId,name,fullText){
   wordsOf(name).forEach(w=>{const e=learn.word[w];if(!e)return;const tot=Object.values(e).reduce((a,b)=>a+b,0);for(const k in e)sc[k]=(sc[k]||0)+e[k]/tot});
   const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];
   const rule=ITEM_RULES.find(([re,c])=>re.test(name)&&expIds.has(c));
-  if(best&&best[1]>=0.7&&expIds.has(best[0])&&!(best[0]==='food'&&rule))return best[0];
+  if(best&&best[1]>=0.7&&expIds.has(best[0])&&!(best[0]==='food'&&rule)&&!(HOT_COUNTER.test(name)&&['meat','bread','food'].includes(best[0])))return best[0];
   for(const [re,c] of ITEM_RULES){if(re.test(name)&&expIds.has(c))return c}
   return guessCategory(storeId,fullText,'');
 }
@@ -251,7 +254,7 @@ function parseReceipt(text){
   const ABBR=[[/\bbanane(?= banderole)/i,'Bananen'],[/\bschb\b\.?/i,'Scheiben'],[/american sandwi\b\.?/i,'American Sandwich'],[/\bjogh\.? grie\.? art\b/i,'Joghurt griechischer Art'],[/erdn(ue|ü)sse 0\.\s?salz/i,'Erdnüsse ohne Salz'],[/messmer himmel\b/i,'Messmer Himmelzauber Tee'],[/butterspekulatiu\b/i,'Butterspekulatius']];
   items.forEach(it=>ABBR.forEach(([re,full])=>{const old=it.name;it.name=old.replace(re,full);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)}));
   items.forEach(it=>{it.raw=it.name;const k=normTok(it.name);if(learn.name&&learn.name[k])it.name=learn.name[k]});
-  items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '))});
+  items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '));if(it.categoryId==='restaurant'&&HOT_COUNTER.test(it.name))it.note=it.note?it.note+'\nWarme Theke':'Warme Theke'});
   const itemsText=items.map(i=>i.name).join(' '),categoryId=guessCategory(storeId,lines.join(' '),itemsText);
   return {itemsSum,totalFound,lines,storeId,unknownStore:storeId?'':unknownStoreName(lines),total,date:findDate(lines),items,categoryId,header:headerTokens(lines),warnings};
 }

@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 35 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 36 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -203,6 +203,8 @@ function cleanReportRaw(raw){
     if(/name des unternehmens|adresse des unternehmens/i.test(l)){skip=6;return '[Firmendaten entfernt]'}
     if(skip){if(/weitere info|betrag|karte akz/i.test(l))skip=0;else{skip--;return null}}
     if(/kennzeichen/i.test(l))return 'Kennzeichen [entfernt]';
+    if(/guthaben.*\d/i.test(l))return 'Bonus-Guthaben [entfernt]';
+    if(/\bgmbh\b|\bohg\b|\be\.\s?k\.|^\s*\d{5}\s+[a-zäöü]{3}|(stra(ß|ss)e|str\.|gasse|weg|platz)\s*\d|^\s*(tel\.?:?\s*)?0\d{2,5}\s?[\/-]\s?\d{4}|\buid\b|markt\s*:\s*\d/i.test(l)&&!/\d[.,]\d{2}\b/.test(l))return '[Firmendaten entfernt]';
     return l;
   }).filter(l=>l!==null).join('\n');
 }
