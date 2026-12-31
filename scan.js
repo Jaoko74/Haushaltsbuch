@@ -106,6 +106,26 @@ function guessCategory(storeId,fullText,itemsText){
 }
 /* Essen von der warmen Theke */
 const HOT_COUNTER=/(fleisch|leber)\s*-?k(ä|ae)se?\s*-?(br(ö|oe|\.|\b)|semmel|weck)/i;
+/* Wörterliste: Umlaute, Abkürzungen, Umgangssprache. Wächst mit den Scan-Berichten. */
+const WORD_FIXES=[
+[/kart\.?\s?sal(at)?\.?(?![a-zäöü])/gi,'Kartoffelsalat'],
+[/\bess\.?\/\s?(oel|öl)\b/gi,'Essig/Öl'],
+[/gew(ue|ü)rz\s?spekulat(iu?s?)?(?![a-zäöü])(\s?\.)?/gi,'Gewürzspekulatius'],
+[/butter\s?spekulat(iu?s?)?(?![a-zäöü])(\s?\.)?/gi,'Butterspekulatius'],
+[/\bspekulat(iu)?(?![a-zäöü])(\s?\.)?/gi,'Spekulatius'],
+[/fleischk(ae|ä)s(e)?br(oe|ö)t(ch(en)?)?(?![a-zäöü])\.?/gi,'Fleischkäsebrötchen'],
+[/leberk(ae|ä)s(e)?br(oe|ö)t(ch(en)?)?(?![a-zäöü])\.?/gi,'Leberkäsebrötchen'],
+[/br(oe|ö)t(ch(en)?)?(?![a-zäöü])\.?/gi,'Brötchen'],
+[/pepp\.\s?-?\s?sal(ami)?(?![a-zäöü])\.?/gi,'Pepperoni-Salami'],
+[/\bsalame mo(?![a-zäöü])\.?/gi,'Salame Mozzarella'],
+[/^oriental$/gi,'Chipsfrisch Oriental'],
+[/griess/gi,'Grieß'],[/kaese/gi,'Käse'],[/oel(?![a-zäöü])/gi,'Öl'],[/gewuerz/gi,'Gewürz'],[/wuerst/gi,'Würst'],[/haehnchen/gi,'Hähnchen'],[/huehn/gi,'Hühn'],[/gemuese/gi,'Gemüse'],[/muesli/gi,'Müsli'],[/kraeuter/gi,'Kräuter'],[/nuess/gi,'Nüss'],[/fruecht/gi,'Frücht'],[/suess/gi,'Süß'],[/moehre/gi,'Möhre'],[/aepfel/gi,'Äpfel'],[/kuerbis/gi,'Kürbis'],[/gefluegel/gi,'Geflügel'],[/roest/gi,'Röst']
+];
+function fixWords(name){
+  return WORD_FIXES.reduce((t,[re,full])=>t.replace(re,m=>m[0]===m[0].toLowerCase()&&m[0]!==m[0].toUpperCase()?full.toLowerCase():full),String(name||''));
+}
+/* Fertiggerichte bleiben Lebensmittel (Rest), egal was drauf oder drin ist */
+const ALWAYS_FOOD=/pizza(?![a-zäöü])|kartoffel\s*-?salat/i;
 const ITEM_RULES=[
 [HOT_COUNTER,'restaurant'],
 [/american\s*sandw/i,'bread'],
@@ -164,6 +184,8 @@ function qtyInfo(str){
   return null;
 }
 function guessItemCategory(storeId,name,fullText){
+  const shop=storeId?storeById(storeId):null;
+  if(ALWAYS_FOOD.test(name)&&!(shop&&shop.cat==='restaurant'))return 'food';
   const expIds=new Set(categories.filter(c=>c.type==='expense').map(c=>c.id));
   const sc={};
   wordsOf(name).forEach(w=>{const e=learn.word[w];if(!e)return;const tot=Object.values(e).reduce((a,b)=>a+b,0);for(const k in e)sc[k]=(sc[k]||0)+e[k]/tot});
@@ -254,6 +276,7 @@ function parseReceipt(text){
   const ABBR=[[/\bbanane(?= banderole)/i,'Bananen'],[/\bschb\b\.?/i,'Scheiben'],[/american sandwi\b\.?/i,'American Sandwich'],[/\bjogh\.? grie\.? art\b/i,'Joghurt griechischer Art'],[/erdn(ue|ü)sse 0\.\s?salz/i,'Erdnüsse ohne Salz'],[/messmer himmel\b/i,'Messmer Himmelzauber Tee'],[/butterspekulatiu\b/i,'Butterspekulatius']];
   items.forEach(it=>ABBR.forEach(([re,full])=>{const old=it.name;it.name=old.replace(re,full);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)}));
   items.forEach(it=>{it.raw=it.name;const k=normTok(it.name);if(learn.name&&learn.name[k])it.name=learn.name[k]});
+  items.forEach(it=>{const old=it.name;it.name=fixWords(old);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)});
   items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '));if(it.categoryId==='restaurant'&&HOT_COUNTER.test(it.name))it.note=it.note?it.note+'\nWarme Theke':'Warme Theke'});
   const itemsText=items.map(i=>i.name).join(' '),categoryId=guessCategory(storeId,lines.join(' '),itemsText);
   return {itemsSum,totalFound,lines,storeId,unknownStore:storeId?'':unknownStoreName(lines),total,date:findDate(lines),items,categoryId,header:headerTokens(lines),warnings};
