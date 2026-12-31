@@ -5,37 +5,32 @@ function setStatsPeriod(p){
   statsPeriod=p;['month','year'].forEach(k=>document.getElementById('period_'+k).classList.toggle('active',k===p));renderStats();
 }
 /* Monats- und Jahresfenster im gleichen Aussehen */
-function tileSheet(fill){
-  const ov=document.createElement('div');ov.className='sheetover';
-  const sheet=document.createElement('div');sheet.className='sheet';
-  const head=document.createElement('div');head.className='tilehead';
-  const grid=document.createElement('div');grid.className='tilegrid sheetlist';
-  const close=document.createElement('button');close.type='button';close.className='secondary full';close.textContent='Schließen';close.onclick=()=>ov.remove();
-  const tile=(text,on,pick)=>{const r=document.createElement('button');r.type='button';r.className='tile'+(on?' on':'');r.textContent=text;r.onclick=()=>{ov.remove();pick()};grid.append(r)};
-  fill(head,grid,tile);
-  sheet.append(head,grid,close);ov.append(sheet);ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.append(ov);
+function dropList(anchor,rows,current,pick){
+  const ov=document.createElement('div');ov.className='dropover';
+  const box=document.createElement('div');box.className='drop';
+  let cur=null;
+  rows.forEach(([value,text])=>{const b=document.createElement('button');b.type='button';b.className='droprow';b.textContent=text;
+    if(value===current){b.classList.add('on');cur=b}
+    b.onclick=()=>{ov.remove();pick(value)};box.append(b)});
+  ov.append(box);ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.append(ov);
+  const top=Math.max(8,anchor.getBoundingClientRect().bottom+4);
+  box.style.top=top+'px';box.style.maxHeight=Math.max(160,Math.min(320,window.innerHeight-top-90))+'px';
+  if(cur)box.scrollTop=cur.offsetTop-(box.clientHeight-cur.offsetHeight)/2;
+}
+function pickYears(extra){
+  const now=new Date().getFullYear(),years=[extra,now,now-5,...entries.map(e=>Number(String(e.date).slice(0,4))).filter(Boolean)];
+  return {from:Math.min(...years),to:Math.max(...years)};
 }
 function openYearSheet(){
-  const now=new Date().getFullYear(),years=new Set([statsYear,...entries.map(e=>Number(String(e.date).slice(0,4))).filter(Boolean)]);
-  for(let y=now;y>=now-5;y--)years.add(y);
-  tileSheet((head,grid,tile)=>{
-    head.textContent='Jahr wählen';
-    [...years].sort((a,b)=>a-b).forEach(y=>tile(String(y),y===statsYear,()=>{statsYear=y;renderStats()}));
-  });
+  const {from,to}=pickYears(statsYear),rows=[];
+  for(let y=from;y<=to;y++)rows.push([y,String(y)]);
+  dropList(document.getElementById('statsMonth').closest('.monthpick'),rows,statsYear,y=>{statsYear=y;renderStats()});
 }
 function openMonthSheet(id){
   const el=document.getElementById(id),cur=el.value||monthKey(toISO(new Date()));
-  let year=Number(cur.slice(0,4));
-  tileSheet((head,grid,tile)=>{
-    const draw=()=>{
-      head.innerHTML='';grid.innerHTML='';
-      const nav=(text,d)=>{const b=document.createElement('button');b.type='button';b.className='navbtn';b.textContent=text;b.onclick=e=>{e.stopPropagation();year+=d;draw()};return b};
-      const label=document.createElement('span');label.textContent=String(year);head.append(nav('‹',-1),label,nav('›',1));
-      for(let m=0;m<12;m++){const key=year+'-'+String(m+1).padStart(2,'0');
-        tile(new Intl.DateTimeFormat('de-DE',{month:'short'}).format(new Date(2000,m,1)),key===cur,()=>{el.value=key;el.dispatchEvent(new Event('change'))})}
-    };
-    draw();
-  });
+  const {from,to}=pickYears(Number(cur.slice(0,4))),rows=[],fmt=new Intl.DateTimeFormat('de-DE',{month:'long'});
+  for(let y=from;y<=Math.max(to,new Date().getFullYear()+1);y++)for(let m=0;m<12;m++)rows.push([y+'-'+String(m+1).padStart(2,'0'),fmt.format(new Date(2000,m,1))+' '+y]);
+  dropList(el.closest('.monthpick'),rows,cur,key=>{el.value=key;el.dispatchEvent(new Event('change'))});
 }
 function tapStatsTitle(){if(statsPeriod==='year')openYearSheet();else openMonthSheet('statsMonth')}
 function setStatsMode(m){statsMode=m;['group','category','store'].forEach(k=>{const b=document.getElementById('mode_'+k);if(b)b.classList.toggle('active',k===m)});renderStats()}

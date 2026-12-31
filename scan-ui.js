@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 38 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 39 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -109,6 +109,30 @@ function renderPositions(){
   scanItems.forEach(it=>list.append(posRow(it)));updatePosSum();
   // Bei genau einer Position bringt "eine Buchung" nichts
   document.getElementById('posSingleBtn').classList.toggle('hidden',scanItems.length===1);
+  updatePfandBtn();
+}
+/* Pfand zum Getränk davor rechnen (und wieder trennen) */
+const isPfand=i=>/^pfand\b/i.test((i.name||'').trim())&&Number(i.amount)>0;
+function pfandPairs(){return scanItems.filter((it,k)=>k>0&&isPfand(it)&&!isPfand(scanItems[k-1])&&scanItems[k-1].categoryId==='drinks')}
+function updatePfandBtn(){
+  const b=document.getElementById('pfandBtn'),joined=scanItems.some(i=>i.pfand),n=pfandPairs().length;
+  b.classList.toggle('hidden',!joined&&!n);
+  b.textContent=joined?'Pfand wieder einzeln zeigen':'Pfand zum Getränk rechnen ('+(scanItems.length-n)+(scanItems.length-n===1?' Buchung)':' Buchungen)');
+}
+function togglePfand(){
+  const cent=v=>Math.round(v*100)/100;
+  if(scanItems.some(i=>i.pfand)){
+    scanItems=scanItems.flatMap(i=>{if(!i.pfand)return [i];const {part,note}=i.pfand;delete i.pfand;i.amount=cent(Number(i.amount)-Number(part.amount));i.note=note;return [i,part]});
+  }else{
+    const pairs=new Set(pfandPairs()),out=[];
+    scanItems.forEach(it=>{
+      if(!pairs.has(it)){out.push(it);return}
+      const d=out[out.length-1];d.pfand={part:it,note:d.note};d.amount=cent(Number(d.amount)+Number(it.amount));
+      d.note=(d.note?d.note+'; ':'')+'inkl. '+money(Number(it.amount))+' Pfand';
+    });
+    scanItems=out;
+  }
+  renderPositions();
 }
 function posRow(it){
   const row=document.createElement('div'),topRow=document.createElement('div'),bottomRow=document.createElement('div');
