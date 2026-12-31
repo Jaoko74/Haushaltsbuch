@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 40 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 41 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -109,7 +109,43 @@ function renderPositions(){
   scanItems.forEach(it=>list.append(posRow(it)));updatePosSum();
   // Bei genau einer Position bringt "eine Buchung" nichts
   document.getElementById('posSingleBtn').classList.toggle('hidden',scanItems.length===1);
-  updatePfandBtn();
+  updatePfandBtn();updateSameBtn();
+}
+/* Gleiche Artikel, die untereinander stehen (samt Pfand), zu einer Zeile machen */
+function sameGroups(){
+  const cent=v=>Math.round(Number(v)*100),units=[];
+  const read=(name,amount,note)=>{const m=(note||'').startsWith(name+' × ')&&note.match(/ × (\d+) à /);const n=m?Number(m[1]):1;return {n,one:Math.round(cent(amount)/n),plain:!note||!!m}};
+  for(let k=0;k<scanItems.length;k++){
+    const it=scanItems[k],name=(it.name||'').trim(),items=[it];
+    let p=it.pfand?it.pfand.part:null;
+    if(!p&&it.categoryId==='drinks'&&!isPfand(it)&&scanItems[k+1]&&isPfand(scanItems[k+1])){p=scanItems[++k];items.push(p)}
+    const d=read(name,Number(it.amount)-(it.pfand?Number(p.amount):0),it.pfand?it.pfand.note:it.note);
+    const f=p?read('Pfand',p.amount,p.note):null;
+    const key=!it.merged&&!isPfand(it)&&name&&d.one>0&&d.plain?[name.toLowerCase(),it.categoryId,d.one,f?f.one:''].join('|'):null;
+    units.push({key,name,items,d,f});
+  }
+  const groups=[];
+  units.forEach(u=>{const g=groups[groups.length-1];if(g&&u.key&&g[0].key===u.key)g.push(u);else groups.push([u])});
+  return groups;
+}
+function updateSameBtn(){
+  const b=document.getElementById('sameBtn'),joined=scanItems.some(i=>i.merged),found=sameGroups().some(g=>g.length>1);
+  b.classList.toggle('hidden',!joined&&!found);
+  b.textContent=found?'Gleiche Artikel zusammenfassen':'Zusammengefasste wieder einzeln zeigen';
+}
+function toggleSame(){
+  const groups=sameGroups();
+  if(!groups.some(g=>g.length>1))scanItems=scanItems.flatMap(i=>i.merged||[i]);
+  else scanItems=groups.flatMap(g=>{
+    const items=g.flatMap(u=>u.items);
+    if(g.length<2)return items;
+    const line=(name,key)=>{const n=g.reduce((s,u)=>s+u[key].n,0),one=g[0][key].one;return {sum:n*one,text:name+' × '+n+' à '+money(one/100)+' = '+money(n*one/100)}};
+    const d=line(g[0].name,'d'),f=g[0].f?line('Pfand','f'):null;
+    const one={...items[0],amount:(d.sum+(f?f.sum:0))/100,note:d.text+(f?'\n'+f.text:''),merged:items};
+    delete one.pfand;
+    return [one];
+  });
+  renderPositions();
 }
 /* Pfand zum Getränk davor rechnen (und wieder trennen) */
 const isPfand=i=>/^pfand\b/i.test((i.name||'').trim())&&Number(i.amount)>0;
@@ -139,7 +175,7 @@ function growNote(t){t.style.height='auto';if(t.scrollHeight)t.style.height=(t.s
 function posRow(it){
   const row=document.createElement('div'),topRow=document.createElement('div'),bottomRow=document.createElement('div');
   row.className='posrow';topRow.className='postop';bottomRow.className='posbottom';
-  const name=document.createElement('input');name.value=it.name;name.placeholder='Bezeichnung';name.setAttribute('aria-label','Bezeichnung');name.oninput=()=>{const old=it.name;it.name=name.value;if(it.pfand&&old&&it.note.startsWith(old+' ')){it.note=it.name+it.note.slice(old.length);const t=row.querySelector('textarea');t.value=it.note;growNote(t)}};
+  const name=document.createElement('input');name.value=it.name;name.placeholder='Bezeichnung';name.setAttribute('aria-label','Bezeichnung');name.oninput=()=>{const old=it.name;it.name=name.value;if((it.pfand||it.merged)&&old&&it.note.startsWith(old+' ')){it.note=it.name+it.note.slice(old.length);const t=row.querySelector('textarea');t.value=it.note;growNote(t)}};
   const amt=document.createElement('input');amt.type='number';amt.step='0.01';amt.setAttribute('inputmode','decimal');amt.placeholder='Betrag';amt.setAttribute('aria-label','Betrag');
   amt.value=Number.isFinite(Number(it.amount))&&it.amount!==''?Number(it.amount).toFixed(2):'';amt.oninput=()=>{it.amount=amt.value===''?NaN:Number(amt.value);updatePosSum()};
   const del=document.createElement('button');del.type='button';del.className='posdel';del.textContent='×';del.setAttribute('aria-label','Position entfernen');
