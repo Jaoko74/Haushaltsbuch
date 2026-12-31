@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 42 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 43 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -95,7 +95,7 @@ function applyReceipt(text){
   const p=scanParsed;
   let fallback=false;
   if(!p.items.length){fallback=true;const sh0=p.storeId?storeById(p.storeId):null;p.items=[{name:sh0?sh0.name:(p.unknownStore||'Einkauf'),value:p.total!==null?p.total:'',note:'',categoryId:p.categoryId,raw:''}]}
-  scanItems=p.items.map(i=>({name:i.name,raw:i.raw||i.name,amount:i.value,categoryId:i.categoryId,note:(i.note||'').replace(/\n/g,'; '),guessCat:i.categoryId}));
+  scanItems=p.items.map(i=>({name:i.name,raw:i.raw||i.name,amount:i.value,categoryId:i.categoryId,note:i.note||'',guessCat:i.categoryId}));
   populatePosStore();document.getElementById('posStore').value=p.storeId||'';
   document.getElementById('posDate').value=p.date||(selectedDate||toISO(new Date()));
   renderPositions();
@@ -239,7 +239,7 @@ function noteLine(i){
   return i.name+': '+price+(n?' ('+n+')':'');
 }
 function applySingle(p,rows,storeId,date){
-  const items=rows||p.items.map(i=>({name:i.name,amount:i.value,note:(i.note||'').replace(/\n/g,'; '),categoryId:i.categoryId}));
+  const items=rows||p.items.map(i=>({name:i.name,amount:i.value,note:i.note||'',categoryId:i.categoryId}));
   scanBackup=scanItems.slice();
   hidePositions();
   document.getElementById('singleBack').classList.remove('hidden');
