@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 44 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 45 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -95,7 +95,7 @@ function applyReceipt(text){
   const p=scanParsed;
   let fallback=false;
   if(!p.items.length){fallback=true;const sh0=p.storeId?storeById(p.storeId):null;p.items=[{name:sh0?sh0.name:(p.unknownStore||'Einkauf'),value:p.total!==null?p.total:'',note:'',categoryId:p.categoryId,raw:''}]}
-  scanItems=p.items.map(i=>({name:i.name,raw:i.raw||i.name,amount:i.value,categoryId:i.categoryId,note:i.note||'',guessCat:i.categoryId}));
+  scanItems=p.items.map(i=>({name:i.name,raw:i.raw||i.name,amount:i.value,categoryId:i.categoryId,note:i.note||'',cans:i.cans,guessCat:i.categoryId}));
   populatePosStore();document.getElementById('posStore').value=p.storeId||'';
   document.getElementById('posDate').value=p.date||(selectedDate||toISO(new Date()));
   renderPositions();
@@ -110,6 +110,41 @@ function renderPositions(){
   // Bei genau einer Position bringt "eine Buchung" nichts
   document.getElementById('posSingleBtn').classList.toggle('hidden',scanItems.length===1);
   updatePfandBtn();updateSameBtn();
+}
+/* Aus dem Pfand auf die Stückzahl schließen: Kasten oder Dosen, bei bekannten Preisen auch die Flaschengröße */
+const CRATES={330:12,310:20,342:24,450:20};
+function packSizes(){
+  const known={'förstina gold':{'0,5':689}};
+  try{const own=JSON.parse(localStorage.getItem('packSizes')||'{}');for(const k in own)known[k]=own[k]}catch(e){}
+  return known;
+}
+function guessSize(key,price){
+  const sizes=Object.entries(packSizes()[key]||{}),tol=sizes.length>1?50:10;
+  const hit=sizes.filter(([,p])=>Math.abs(p-price)<=tol);
+  return hit.length===1?hit[0][0]:'';
+}
+function learnSize(it){
+  const m=String(it.note||'').split('\n')[0].match(/(\d,\d{1,2})\s?l(?![a-zäöü])/i);if(!it.crate||!m)return;
+  const all=packSizes(),sizes={...all[it.crate.key]};
+  for(const s in sizes)if(sizes[s]===it.crate.price)delete sizes[s];
+  sizes[m[1]]=it.crate.price;all[it.crate.key]=sizes;
+  try{localStorage.setItem('packSizes',JSON.stringify(all))}catch(e){}
+}
+function decoratePack(it,qty,pfandCents,unitCents){
+  const each=pfandCents/qty,name=(it.name||'').trim(),lines=it.note.split('\n');
+  let label='',pfand='';
+  if(CRATES[each]){
+    const count=CRATES[each],size=count===12?guessSize(name.toLowerCase(),unitCents):'';
+    label='Kasten '+count+(size?'×'+size+'l':'');
+    if(count===12)it.crate={key:name.toLowerCase(),price:unitCents};
+    if(qty===1)pfand='Pfand '+count+' × '+money(each===450||count===12?0.15:0.08)+' + '+money(1.5)+' = '+money(each/100);
+  }else if(it.cans&&each%25===0&&each>25){
+    label=(each/25)+' Dosen';
+    pfand='Pfand × '+(pfandCents/25)+' à '+money(0.25)+' = '+money(pfandCents/100);
+  }
+  if(label&&lines[0].startsWith(name+' '))lines[0]=name+' '+label+lines[0].slice(name.length);
+  if(pfand)lines[1]=pfand;
+  it.note=lines.join('\n');
 }
 /* Gleiche Artikel, die untereinander stehen (samt Pfand), zu einer Zeile machen */
 function sameGroups(){
@@ -142,7 +177,8 @@ function toggleSame(){
     const line=(name,key)=>{const n=g.reduce((s,u)=>s+u[key].n,0),one=g[0][key].one;return {sum:n*one,text:name+' × '+n+' à '+money(one/100)+' = '+money(n*one/100)}};
     const d=line(g[0].name,'d'),f=g[0].f?line('Pfand','f'):null;
     const one={...items[0],amount:(d.sum+(f?f.sum:0))/100,note:d.text+(f?'\n'+f.text:''),merged:items};
-    delete one.pfand;
+    delete one.pfand;delete one.crate;
+    if(f)decoratePack(one,g.reduce((s,u)=>s+u.d.n,0),f.sum,g[0].d.one);
     return [one];
   });
   renderPositions();
@@ -166,6 +202,8 @@ function togglePfand(){
       const d=out[out.length-1];d.pfand={part:it,note:d.note};d.amount=cent(Number(d.amount)+Number(it.amount));
       const line=(i,name)=>{const n=i.note||'';return n.startsWith(name+' ×')?n:name+' '+money(Number(i.amount)-(i===d?Number(it.amount):0))+(n?' ('+n+')':'')};
       d.note=line(d,(d.name||'').trim())+'\n'+line(it,'Pfand');
+      const q=(d.pfand.note||'').match(/ × (\d+) à /),n=q?Number(q[1]):1;
+      decoratePack(d,n,Math.round(Number(it.amount)*100),Math.round((Number(d.amount)-Number(it.amount))*100/n));
     });
     scanItems=out;
   }
@@ -202,11 +240,13 @@ function saveScan(){
   const date=document.getElementById('posDate').value,storeId=document.getElementById('posStore').value;
   if(!date){alert('Bitte wähle ein Datum.');return}
   if(!scanItems.length){alert('Es sind keine Positionen vorhanden.');return}
-  for(let i=0;i<scanItems.length;i++){const a=Number(scanItems[i].amount);if(scanItems[i].amount===''||!Number.isFinite(a)||a<=0){alert('Bitte gib bei Position '+(i+1)+' einen gültigen Betrag ein.');return}}
+  for(let i=0;i<scanItems.length;i++){const a=Number(scanItems[i].amount);if(scanItems[i].amount===''||!Number.isFinite(a)||a===0||(a<0&&!/leergut/i.test(scanItems[i].name))){alert('Bitte gib bei Position '+(i+1)+' einen gültigen Betrag ein.');return}}
   const base=Date.now(),n=scanItems.length;
   if(scanReport){scanReport.saved=scanItems.map(i=>reportRow((i.name||'').trim(),Number(i.amount),i.categoryId,i.note));scanReport.date+=' (gespeichert: '+date+')';storeReport()}
   scanItems.forEach((it,i)=>{
     const rec={id:base+(n-i),type:'expense',amount:Math.round(Number(it.amount)*100)/100,categoryId:it.categoryId,storeId,title:(it.name||'').trim()||cat(it.categoryId).name,date,notes:(it.note||'').trim()};
+    if(rec.amount<0){rec.type='income';rec.categoryId='other-inc';rec.amount=-rec.amount;entries.unshift(rec);return}
+    learnSize(it);
     entries.unshift(rec);
     const wrong=it.guessCat&&it.guessCat!==rec.categoryId;
     wordsOf(rec.title).forEach(w=>bump(learn.word,w,rec.categoryId,wrong?2:1));

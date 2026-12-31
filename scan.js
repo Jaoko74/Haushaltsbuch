@@ -120,7 +120,7 @@ const WORD_FIXES=[
 [/pepp\.\s?-?\s?sal(ami)?(?![a-zäöü])\.?/gi,'Pepperoni-Salami'],
 [/\bsalame mo(?![a-zäöü])\.?/gi,'Salame Mozzarella'],
 [/^oriental$/gi,'Chipsfrisch Oriental'],
-[/griess/gi,'Grieß'],[/kaese/gi,'Käse'],[/oel(?![a-zäöü])/gi,'Öl'],[/gewuerz/gi,'Gewürz'],[/wuerst/gi,'Würst'],[/haehnchen/gi,'Hähnchen'],[/huehn/gi,'Hühn'],[/gemuese/gi,'Gemüse'],[/muesli/gi,'Müsli'],[/kraeuter/gi,'Kräuter'],[/nuess/gi,'Nüss'],[/fruecht/gi,'Frücht'],[/suess/gi,'Süß'],[/moehre/gi,'Möhre'],[/aepfel/gi,'Äpfel'],[/kuerbis/gi,'Kürbis'],[/gefluegel/gi,'Geflügel'],[/roest/gi,'Röst']
+[/\bf(oe|ö)rst(er|ina)?\s*\.?\s*gold\b/gi,'Förstina Gold'],[/\bf(oe|ö)rst(er|ina)?\s*\.?\s*cola\s*mix\b/gi,'Förstina Cola Mix'],[/gl(ue|ü)hwein/gi,'Glühwein'],[/griess/gi,'Grieß'],[/kaese/gi,'Käse'],[/oel(?![a-zäöü])/gi,'Öl'],[/gewuerz/gi,'Gewürz'],[/wuerst/gi,'Würst'],[/haehnchen/gi,'Hähnchen'],[/huehn/gi,'Hühn'],[/gemuese/gi,'Gemüse'],[/muesli/gi,'Müsli'],[/kraeuter/gi,'Kräuter'],[/nuess/gi,'Nüss'],[/fruecht/gi,'Frücht'],[/suess/gi,'Süß'],[/moehre/gi,'Möhre'],[/aepfel/gi,'Äpfel'],[/kuerbis/gi,'Kürbis'],[/gefluegel/gi,'Geflügel'],[/roest/gi,'Röst']
 ];
 function fixWords(name){
   return WORD_FIXES.reduce((t,[re,full])=>t.replace(re,m=>m[0]===m[0].toLowerCase()&&m[0]!==m[0].toUpperCase()?full.toLowerCase():full),String(name||''));
@@ -129,6 +129,8 @@ function fixWords(name){
 const ALWAYS_FOOD=/pizza(?![a-zäöü])|kartoffel\s*-?salat/i;
 const ITEM_RULES=[
 [HOT_COUNTER,'restaurant'],
+[/gl(ü|ue)hwein/i,'alcohol'],
+[/punsch|förstina|\brb\b|sea blue|white edition|sakura|red ?bull/i,'drinks'],
 [/yogurette/i,'sweets'],
 [/gesch(enk|\.)\s*-?\s*(papier|band|tasche|t[üu]te)/i,'gift'],
 [/american\s*sandw/i,'bread'],
@@ -219,7 +221,10 @@ function parseReceipt(text){
   }
   const items=[];let pending=null,prevPlain=null;
   const addNote=(it,t)=>{it.note=it.note?it.note+'\n'+t:t};
+  const empties={sum:0,notes:[]};let emptyOpen=false;
   lines.slice(0,totalIdx>=0?totalIdx:lines.length).forEach(l=>{
+    if(/^leerg/i.test(l)){const x=parseAmounts(l).filter(v=>v.value<0).pop();if(x){empties.sum+=Math.round(x.value*100);empties.notes.push({value:x.value,text:'Leergut '+money(x.value)});emptyOpen=true;prevPlain=null;pending=null;return}}
+    if(emptyOpen){emptyOpen=false;const m=l.match(/^(\d+)\s*st\w*\.?\s*x\s*(\d+,\d{2})/i),last=empties.notes[empties.notes.length-1];if(m&&Math.abs(Number(m[1])*num(m[2])+last.value)<0.005){last.text='Leergut × '+m[1]+' à '+money(num(m[2]))+' = '+money(last.value);return}}
     if(NOT_ITEM.test(l)||SUMLIKE.test(l)){prevPlain=null;return}
     const a=parseAmounts(l);
     if(!a.length){
@@ -262,6 +267,7 @@ function parseReceipt(text){
     if(it.value<0&&items.length&&items[items.length-1].value!==null){const prev=items[items.length-1];prev.value=Math.round((prev.value+it.value)*100)/100;addNote(prev,name+' '+money(it.value));prevPlain=null;return}
     items.push(it);prevPlain=null;
   });
+  if(empties.notes.length)items.push({name:'Leergut',value:empties.sum/100,note:empties.notes.map(n=>n.text).join('\n')});
   const gar=items.filter(x=>x.garbled);
   if(gar.length){
     if(total!==null&&gar.length===1){
@@ -288,6 +294,7 @@ function parseReceipt(text){
   const storeId=findStore(lines);
   const ABBR=[[/\bbanane(?= banderole)/i,'Bananen'],[/\bschb\b\.?/i,'Scheiben'],[/american sandwi\b\.?/i,'American Sandwich'],[/\bjogh\.? grie\.? art\b/i,'Joghurt griechischer Art'],[/erdn(ue|ü)sse 0\.\s?salz/i,'Erdnüsse ohne Salz'],[/messmer himmel\b/i,'Messmer Himmelzauber Tee'],[/butterspekulatiu\b/i,'Butterspekulatius']];
   items.forEach(it=>ABBR.forEach(([re,full])=>{const old=it.name;it.name=old.replace(re,full);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)}));
+  items.forEach(it=>{if(/\sfp$/i.test(it.name)){const old=it.name;it.cans=true;it.name=old.replace(/\sfp$/i,'');if(it.note)it.note=it.note.split(old).join(it.name)}});
   items.forEach(it=>{it.raw=it.name;const k=normTok(it.name);if(learn.name&&learn.name[k])it.name=learn.name[k]});
   items.forEach(it=>{const old=it.name;it.name=fixWords(old);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)});
   items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '));if(it.categoryId==='restaurant'&&(HOT_COUNTER.test(it.name)||(storeId==='rewe'&&REWE_COUNTER.test(it.name))))it.note=it.note?it.note+'\nWarme Theke':'Warme Theke'});
