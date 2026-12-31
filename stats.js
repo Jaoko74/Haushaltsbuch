@@ -4,16 +4,40 @@ function setStatsPeriod(p){
   if(p==='year'&&statsPeriod!=='year')statsYear=Number(document.getElementById('statsMonth').value.slice(0,4))||new Date().getFullYear();
   statsPeriod=p;['month','year'].forEach(k=>document.getElementById('period_'+k).classList.toggle('active',k===p));renderStats();
 }
+/* Monats- und Jahresfenster im gleichen Aussehen */
+function tileSheet(fill){
+  const ov=document.createElement('div');ov.className='sheetover';
+  const sheet=document.createElement('div');sheet.className='sheet';
+  const head=document.createElement('div');head.className='tilehead';
+  const grid=document.createElement('div');grid.className='tilegrid sheetlist';
+  const close=document.createElement('button');close.type='button';close.className='secondary full';close.textContent='Schließen';close.onclick=()=>ov.remove();
+  const tile=(text,on,pick)=>{const r=document.createElement('button');r.type='button';r.className='tile'+(on?' on':'');r.textContent=text;r.onclick=()=>{ov.remove();pick()};grid.append(r)};
+  fill(head,grid,tile);
+  sheet.append(head,grid,close);ov.append(sheet);ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.append(ov);
+}
 function openYearSheet(){
   const now=new Date().getFullYear(),years=new Set([statsYear,...entries.map(e=>Number(String(e.date).slice(0,4))).filter(Boolean)]);
   for(let y=now;y>=now-5;y--)years.add(y);
-  const ov=document.createElement('div');ov.className='sheetover';
-  const sheet=document.createElement('div');sheet.className='sheet';
-  const list=document.createElement('div');list.className='sheetlist';
-  [...years].sort((a,b)=>b-a).forEach(y=>{const r=document.createElement('button');r.type='button';r.className='pickrow'+(y===statsYear?' on':'');r.textContent=String(y);r.style.justifyContent='center';r.style.minHeight='44px';r.onclick=()=>{statsYear=y;ov.remove();renderStats()};list.append(r)});
-  const close=document.createElement('button');close.type='button';close.className='secondary full';close.textContent='Schließen';close.onclick=()=>ov.remove();
-  sheet.append(list,close);ov.append(sheet);ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.append(ov);
+  tileSheet((head,grid,tile)=>{
+    head.textContent='Jahr wählen';
+    [...years].sort((a,b)=>a-b).forEach(y=>tile(String(y),y===statsYear,()=>{statsYear=y;renderStats()}));
+  });
 }
+function openMonthSheet(id){
+  const el=document.getElementById(id),cur=el.value||monthKey(toISO(new Date()));
+  let year=Number(cur.slice(0,4));
+  tileSheet((head,grid,tile)=>{
+    const draw=()=>{
+      head.innerHTML='';grid.innerHTML='';
+      const nav=(text,d)=>{const b=document.createElement('button');b.type='button';b.className='navbtn';b.textContent=text;b.onclick=e=>{e.stopPropagation();year+=d;draw()};return b};
+      const label=document.createElement('span');label.textContent=String(year);head.append(nav('‹',-1),label,nav('›',1));
+      for(let m=0;m<12;m++){const key=year+'-'+String(m+1).padStart(2,'0');
+        tile(new Intl.DateTimeFormat('de-DE',{month:'short'}).format(new Date(2000,m,1)),key===cur,()=>{el.value=key;el.dispatchEvent(new Event('change'))})}
+    };
+    draw();
+  });
+}
+function tapStatsTitle(){if(statsPeriod==='year')openYearSheet();else openMonthSheet('statsMonth')}
 function setStatsMode(m){statsMode=m;['group','category','store'].forEach(k=>{const b=document.getElementById('mode_'+k);if(b)b.classList.toggle('active',k===m)});renderStats()}
 function chartColorForShop(sh){if(!sh)return '#b0b3bd';const c=sh.color||'#7c8798';return lumaOf(c)>0.85?((sh.fg&&lumaOf(sh.fg)<0.8)?sh.fg:'#9aa0ad'):c}
 function buildStats(exp){
@@ -80,7 +104,7 @@ function renderStats(){
   const key=document.getElementById('statsMonth').value||monthKey(toISO(new Date()));
   const yr=statsPeriod==='year';
   document.getElementById('statsMonth').value=key;document.getElementById('statsMonthName').textContent=yr?String(statsYear):monthTitle(key);
-  document.getElementById('statsMonth').classList.toggle('hidden',yr);document.getElementById('statsMonth').parentNode.onclick=yr?openYearSheet:null;
+  document.getElementById('statsMonth').classList.toggle('hidden',yr);
   document.getElementById('statsBalanceLabel').textContent=yr?'Jahressaldo':'Monatssaldo';
   const list=entries.filter(e=>yr?String(e.date).startsWith(statsYear+'-'):monthKey(e.date)===key),exp=list.filter(e=>e.type==='expense');
   const expenses=sum(list,'expense'),income=sum(list,'income');
