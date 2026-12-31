@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 39 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 40 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -128,16 +128,18 @@ function togglePfand(){
     scanItems.forEach(it=>{
       if(!pairs.has(it)){out.push(it);return}
       const d=out[out.length-1];d.pfand={part:it,note:d.note};d.amount=cent(Number(d.amount)+Number(it.amount));
-      d.note=(d.note?d.note+'; ':'')+'inkl. '+money(Number(it.amount))+' Pfand';
+      const line=(i,name)=>{const n=i.note||'';return n.startsWith(name+' ×')?n:name+' '+money(Number(i.amount)-(i===d?Number(it.amount):0))+(n?' ('+n+')':'')};
+      d.note=line(d,(d.name||'').trim())+'\n'+line(it,'Pfand');
     });
     scanItems=out;
   }
   renderPositions();
 }
+function growNote(t){t.style.height='auto';if(t.scrollHeight)t.style.height=(t.scrollHeight+2)+'px'}
 function posRow(it){
   const row=document.createElement('div'),topRow=document.createElement('div'),bottomRow=document.createElement('div');
   row.className='posrow';topRow.className='postop';bottomRow.className='posbottom';
-  const name=document.createElement('input');name.value=it.name;name.placeholder='Bezeichnung';name.setAttribute('aria-label','Bezeichnung');name.oninput=()=>{it.name=name.value};
+  const name=document.createElement('input');name.value=it.name;name.placeholder='Bezeichnung';name.setAttribute('aria-label','Bezeichnung');name.oninput=()=>{const old=it.name;it.name=name.value;if(it.pfand&&old&&it.note.startsWith(old+' ')){it.note=it.name+it.note.slice(old.length);const t=row.querySelector('textarea');t.value=it.note;growNote(t)}};
   const amt=document.createElement('input');amt.type='number';amt.step='0.01';amt.setAttribute('inputmode','decimal');amt.placeholder='Betrag';amt.setAttribute('aria-label','Betrag');
   amt.value=Number.isFinite(Number(it.amount))&&it.amount!==''?Number(it.amount).toFixed(2):'';amt.oninput=()=>{it.amount=amt.value===''?NaN:Number(amt.value);updatePosSum()};
   const del=document.createElement('button');del.type='button';del.className='posdel';del.textContent='×';del.setAttribute('aria-label','Position entfernen');
@@ -145,7 +147,7 @@ function posRow(it){
   const sel=document.createElement('select');sel.setAttribute('aria-label','Kategorie');
   fillCategorySelect(sel,'expense');
   sel.value=it.categoryId;sel.onchange=()=>{it.categoryId=sel.value};
-  const note=document.createElement('input');note.value=it.note||'';note.placeholder='Anmerkung, z. B. 2kg';note.setAttribute('aria-label','Anmerkung');note.oninput=()=>{it.note=note.value};
+  const note=document.createElement('textarea');note.rows=1;note.value=it.note||'';note.placeholder='Anmerkung, z. B. 2kg';note.setAttribute('aria-label','Anmerkung');note.oninput=()=>{it.note=note.value;growNote(note)};requestAnimationFrame(()=>growNote(note));
   topRow.append(name,amt,del);bottomRow.append(sel,note);row.append(topRow,bottomRow);return row;
 }
 function updatePosSum(){
@@ -196,6 +198,7 @@ function scanAsSingle(){
 // Eine Zeile je Position, ohne doppelten Namen und ohne Strich
 function noteLine(i){
   const n=i.note||'',price=money(i.amount);
+  if(n.startsWith(i.name+' ')&&n.includes('\nPfand '))return n;
   if(n.includes(price))return n.startsWith(i.name+' ×')?n:i.name+': '+n;
   return i.name+': '+price+(n?' ('+n+')':'');
 }

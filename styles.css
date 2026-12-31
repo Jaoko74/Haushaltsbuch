@@ -172,3 +172,5 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .drop{position:fixed;left:50%;transform:translateX(-50%);width:230px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(20,22,30,.25);padding:6px}
 .droprow{display:block;width:100%;min-height:44px;border:0;background:none;border-radius:10px;font-size:17px;color:var(--ink)}
 .droprow.on{background:#eaf1ff;font-weight:700}
+.posrow textarea{min-height:0;padding:10px;border-radius:10px;resize:none;overflow:hidden;line-height:1.45}
+.stats-item-note{white-space:pre-wrap}
