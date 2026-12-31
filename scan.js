@@ -195,6 +195,15 @@ function guessItemCategory(storeId,name,fullText){
   for(const [re,c] of ITEM_RULES){if(re.test(name)&&expIds.has(c))return c}
   return guessCategory(storeId,fullText,'');
 }
+/* Tankrabatt als Rechnung: Liter à Rabatt je Liter, nur wenn es zum Rabattbetrag passt */
+function fuelDiscount(items,text){
+  const m=String(text||'').match(/(\d[.,]\d{2,3})\s*(?:€|EUR)\s*\/\s*Lit/i);if(!m)return;
+  const per=num(m[1]);
+  items.forEach(it=>{
+    const l=(it.note||'').match(/^(\d+,\d{2})l à /),r=(it.note||'').match(/\n([^\n]*Rabatt) (-\d+,\d{2}€)/i);
+    if(l&&r&&Math.abs(num(l[1])*per+num(r[2]))<=0.015)it.note=it.note.replace(r[0],'\n'+r[1]+' '+l[1]+'l à '+m[1].replace('.',',')+'€/l = '+r[2]);
+  });
+}
 function parseReceipt(text){
   const lines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim().replace(/^[|!\/\\'‘’`´:;.,\s]+/,'').replace(/[|!\\'‘’`´{};\s]+$/,'').replace(/^[a-z]\s+(?=\S)/,'')).filter(Boolean);
   const STRONG=/summe|gesamtbetrag|gesamt|total|zu zahlen|zahlbetrag|endbetrag|bet\s?rag/i,WEAK=/zwischen|mwst|mw\.?st|\bust\b|steuer|netto|brutto|gegeben|r[üu]ckgeld|\bbar\b|\bec\b|karte/i;
@@ -278,6 +287,7 @@ function parseReceipt(text){
   items.forEach(it=>{it.raw=it.name;const k=normTok(it.name);if(learn.name&&learn.name[k])it.name=learn.name[k]});
   items.forEach(it=>{const old=it.name;it.name=fixWords(old);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)});
   items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '));if(it.categoryId==='restaurant'&&HOT_COUNTER.test(it.name))it.note=it.note?it.note+'\nWarme Theke':'Warme Theke'});
+  fuelDiscount(items,text);
   const itemsText=items.map(i=>i.name).join(' '),categoryId=guessCategory(storeId,lines.join(' '),itemsText);
   return {itemsSum,totalFound,lines,storeId,unknownStore:storeId?'':unknownStoreName(lines),total,date:findDate(lines),items,categoryId,header:headerTokens(lines),warnings};
 }

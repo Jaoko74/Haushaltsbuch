@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 41 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 42 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -265,6 +265,8 @@ function cleanReportRaw(raw){
   return raw.split('\n').map(l=>{
     if(/name des unternehmens|adresse des unternehmens/i.test(l)){skip=6;return '[Firmendaten entfernt]'}
     if(skip){if(/weitere info|betrag|karte akz/i.test(l))skip=0;else{skip--;return null}}
+    l=l.replace(/\b(tel|fax)\b\.?:?\s*\+?\d[\d \/-]{5,}\d/gi,'$1 [entfernt]').replace(/\b(vertragsnummer|transaktions-?n(?:umme)?r\.?|genehmigungs-?nr\.?|beleg-?nr\.?|obj\.?-?nr\.?)([ .:]*)\d[\d\/]*/gi,'$1$2[entfernt]');
+    if(/^(am|an der|im|in der|auf dem|zum|zur) [a-zäöüß-]{3,} \d{1,4}[a-z]?\b/i.test(l)&&!/\d[.,]\d{2}\b/.test(l))return '[Firmendaten entfernt]';
     if(/kennzeichen/i.test(l))return 'Kennzeichen [entfernt]';
     if(/^\W*rewe\s+[a-zäöü][a-zäöü .&-]*\W*$/i.test(l)&&!/bonus|\bapp\b|markt|sagt|dank/i.test(l))return 'REWE';
     if(/guthaben.*\d/i.test(l))return 'Bonus-Guthaben [entfernt]';
