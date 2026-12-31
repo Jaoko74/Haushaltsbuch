@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 43 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 44 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -153,7 +153,7 @@ function pfandPairs(){return scanItems.filter((it,k)=>k>0&&isPfand(it)&&!isPfand
 function updatePfandBtn(){
   const b=document.getElementById('pfandBtn'),joined=scanItems.some(i=>i.pfand),n=pfandPairs().length;
   b.classList.toggle('hidden',!joined&&!n);
-  b.textContent=joined?'Pfand wieder einzeln zeigen':'Pfand zum Getränk rechnen ('+(scanItems.length-n)+(scanItems.length-n===1?' Buchung)':' Buchungen)');
+  b.textContent=joined?'Pfand wieder einzeln zeigen':'Pfand zum Getränk rechnen ('+(scanItems.length-n)+(scanItems.length-n===1?'\u00a0Buchung)':'\u00a0Buchungen)');
 }
 function togglePfand(){
   const cent=v=>Math.round(v*100)/100;

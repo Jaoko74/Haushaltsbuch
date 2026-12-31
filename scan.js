@@ -105,6 +105,7 @@ function guessCategory(storeId,fullText,itemsText){
   return expIds.has(id)?id:'other-exp';
 }
 /* Essen von der warmen Theke */
+const REWE_COUNTER=/kartoffel\s*-?auflauf/i;
 const HOT_COUNTER=/(fleisch|leber)\s*-?k(ä|ae)se?\s*-?(br(ö|oe|\.|\b)|semmel|weck)/i;
 /* Wörterliste: Umlaute, Abkürzungen, Umgangssprache. Wächst mit den Scan-Berichten. */
 const WORD_FIXES=[
@@ -128,6 +129,8 @@ function fixWords(name){
 const ALWAYS_FOOD=/pizza(?![a-zäöü])|kartoffel\s*-?salat/i;
 const ITEM_RULES=[
 [HOT_COUNTER,'restaurant'],
+[/yogurette/i,'sweets'],
+[/gesch(enk|\.)\s*-?\s*(papier|band|tasche|t[üu]te)/i,'gift'],
 [/american\s*sandw/i,'bread'],
 [/jogh\w*\.?\s*grie/i,'dairy'],
 [/erdn(ü|ue)sse/i,'sweets'],
@@ -192,6 +195,7 @@ function guessItemCategory(storeId,name,fullText){
   const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0];
   const rule=ITEM_RULES.find(([re,c])=>re.test(name)&&expIds.has(c));
   if(best&&best[1]>=0.7&&expIds.has(best[0])&&!(best[0]==='food'&&rule)&&!(HOT_COUNTER.test(name)&&['meat','bread','food'].includes(best[0])))return best[0];
+  if(storeId==='rewe'&&REWE_COUNTER.test(name))return 'restaurant';
   for(const [re,c] of ITEM_RULES){if(re.test(name)&&expIds.has(c))return c}
   return guessCategory(storeId,fullText,'');
 }
@@ -286,7 +290,7 @@ function parseReceipt(text){
   items.forEach(it=>ABBR.forEach(([re,full])=>{const old=it.name;it.name=old.replace(re,full);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)}));
   items.forEach(it=>{it.raw=it.name;const k=normTok(it.name);if(learn.name&&learn.name[k])it.name=learn.name[k]});
   items.forEach(it=>{const old=it.name;it.name=fixWords(old);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)});
-  items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '));if(it.categoryId==='restaurant'&&HOT_COUNTER.test(it.name))it.note=it.note?it.note+'\nWarme Theke':'Warme Theke'});
+  items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '));if(it.categoryId==='restaurant'&&(HOT_COUNTER.test(it.name)||(storeId==='rewe'&&REWE_COUNTER.test(it.name))))it.note=it.note?it.note+'\nWarme Theke':'Warme Theke'});
   fuelDiscount(items,text);
   const itemsText=items.map(i=>i.name).join(' '),categoryId=guessCategory(storeId,lines.join(' '),itemsText);
   return {itemsSum,totalFound,lines,storeId,unknownStore:storeId?'':unknownStoreName(lines),total,date:findDate(lines),items,categoryId,header:headerTokens(lines),warnings};
