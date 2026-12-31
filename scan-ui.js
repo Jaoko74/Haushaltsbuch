@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 45 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 46 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -114,7 +114,7 @@ function renderPositions(){
 /* Aus dem Pfand auf die Stückzahl schließen: Kasten oder Dosen, bei bekannten Preisen auch die Flaschengröße */
 const CRATES={330:12,310:20,342:24,450:20};
 function packSizes(){
-  const known={'förstina gold':{'0,5':689}};
+  const known={'förstina gold':{'0,5':689},'förstina cola mix':{'0,75':839}};
   try{const own=JSON.parse(localStorage.getItem('packSizes')||'{}');for(const k in own)known[k]=own[k]}catch(e){}
   return known;
 }
@@ -139,7 +139,7 @@ function decoratePack(it,qty,pfandCents,unitCents){
     if(count===12)it.crate={key:name.toLowerCase(),price:unitCents};
     if(qty===1)pfand='Pfand '+count+' × '+money(each===450||count===12?0.15:0.08)+' + '+money(1.5)+' = '+money(each/100);
   }else if(it.cans&&each%25===0&&each>25){
-    label=(each/25)+' Dosen';
+    label=/\d+x\d/.test(name)?'':(each/25)+' Dosen';
     pfand='Pfand × '+(pfandCents/25)+' à '+money(0.25)+' = '+money(pfandCents/100);
   }
   if(label&&lines[0].startsWith(name+' '))lines[0]=name+' '+label+lines[0].slice(name.length);
@@ -305,8 +305,9 @@ function cleanReportRaw(raw){
   return raw.split('\n').map(l=>{
     if(/name des unternehmens|adresse des unternehmens/i.test(l)){skip=6;return '[Firmendaten entfernt]'}
     if(skip){if(/weitere info|betrag|karte akz/i.test(l))skip=0;else{skip--;return null}}
-    l=l.replace(/\b(tel|fax)\b\.?:?\s*\+?\d[\d \/-]{5,}\d/gi,'$1 [entfernt]').replace(/\b(vertragsnummer|transaktions-?n(?:umme)?r\.?|genehmigungs-?nr\.?|beleg-?nr\.?|obj\.?-?nr\.?)([ .:]*)\d[\d\/]*/gi,'$1$2[entfernt]');
+    l=l.replace(/\b(tel|telefon|fax)\b\.?:?\s*\+?\d[\d \/-]{5,}\d/gi,'$1 [entfernt]').replace(/\b(vertragsnummer|transaktions-?n(?:umme)?r\.?|genehmigungs-?nr\.?|beleg-?nr\.?|obj\.?-?nr\.?)([ .:]*)\d[\d\/]*/gi,'$1$2[entfernt]');
     if(/^(am|an der|im|in der|auf dem|zum|zur) [a-zäöüß-]{3,} \d{1,4}[a-z]?\b/i.test(l)&&!/\d[.,]\d{2}\b/.test(l))return '[Firmendaten entfernt]';
+    if(/^nr\.? .*\d{4}\s*$/i.test(l))return 'Nr. [entfernt]';
     if(/kennzeichen/i.test(l))return 'Kennzeichen [entfernt]';
     if(/^\W*rewe\s+[a-zäöü][a-zäöü .&-]*\W*$/i.test(l)&&!/bonus|\bapp\b|markt|sagt|dank/i.test(l))return 'REWE';
     if(/guthaben.*\d/i.test(l))return 'Bonus-Guthaben [entfernt]';

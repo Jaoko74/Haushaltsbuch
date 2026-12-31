@@ -120,7 +120,7 @@ const WORD_FIXES=[
 [/pepp\.\s?-?\s?sal(ami)?(?![a-zäöü])\.?/gi,'Pepperoni-Salami'],
 [/\bsalame mo(?![a-zäöü])\.?/gi,'Salame Mozzarella'],
 [/^oriental$/gi,'Chipsfrisch Oriental'],
-[/\bf(oe|ö)rst(er|ina)?\s*\.?\s*gold\b/gi,'Förstina Gold'],[/\bf(oe|ö)rst(er|ina)?\s*\.?\s*cola\s*mix\b/gi,'Förstina Cola Mix'],[/gl(ue|ü)hwein/gi,'Glühwein'],[/griess/gi,'Grieß'],[/kaese/gi,'Käse'],[/oel(?![a-zäöü])/gi,'Öl'],[/gewuerz/gi,'Gewürz'],[/wuerst/gi,'Würst'],[/haehnchen/gi,'Hähnchen'],[/huehn/gi,'Hühn'],[/gemuese/gi,'Gemüse'],[/muesli/gi,'Müsli'],[/kraeuter/gi,'Kräuter'],[/nuess/gi,'Nüss'],[/fruecht/gi,'Frücht'],[/suess/gi,'Süß'],[/moehre/gi,'Möhre'],[/aepfel/gi,'Äpfel'],[/kuerbis/gi,'Kürbis'],[/gefluegel/gi,'Geflügel'],[/roest/gi,'Röst']
+[/\bf(oe|ö)rst(er|ina)?\s*\.?\s*gold\b/gi,'Förstina Gold'],[/\bf(oe|ö)rst(er|ina)?\s*\.?\s*cola\s*mix\b/gi,'Förstina Cola Mix'],[/gl(ue|ü)hwein/gi,'Glühwein'],[/^rb sea blue( edition)?$/gi,'Red Bull Sea Blue Edition'],[/^(red bull |rb )?white edition$/gi,'Red Bull White Edition'],[/^(red bull|rb) winter( edition)?$/gi,'Red Bull Winter Edition'],[/^(red bull |rb )?kirsch sakura( sf| sugarfree)?$/gi,'Red Bull Kirsch Sakura Sugarfree'],[/griess/gi,'Grieß'],[/kaese/gi,'Käse'],[/oel(?![a-zäöü])/gi,'Öl'],[/gewuerz/gi,'Gewürz'],[/wuerst/gi,'Würst'],[/haehnchen/gi,'Hähnchen'],[/huehn/gi,'Hühn'],[/gemuese/gi,'Gemüse'],[/muesli/gi,'Müsli'],[/kraeuter/gi,'Kräuter'],[/nuess/gi,'Nüss'],[/fruecht/gi,'Frücht'],[/suess/gi,'Süß'],[/moehre/gi,'Möhre'],[/aepfel/gi,'Äpfel'],[/kuerbis/gi,'Kürbis'],[/gefluegel/gi,'Geflügel'],[/roest/gi,'Röst']
 ];
 function fixWords(name){
   return WORD_FIXES.reduce((t,[re,full])=>t.replace(re,m=>m[0]===m[0].toLowerCase()&&m[0]!==m[0].toUpperCase()?full.toLowerCase():full),String(name||''));
@@ -295,7 +295,11 @@ function parseReceipt(text){
   const ABBR=[[/\bbanane(?= banderole)/i,'Bananen'],[/\bschb\b\.?/i,'Scheiben'],[/american sandwi\b\.?/i,'American Sandwich'],[/\bjogh\.? grie\.? art\b/i,'Joghurt griechischer Art'],[/erdn(ue|ü)sse 0\.\s?salz/i,'Erdnüsse ohne Salz'],[/messmer himmel\b/i,'Messmer Himmelzauber Tee'],[/butterspekulatiu\b/i,'Butterspekulatius']];
   items.forEach(it=>ABBR.forEach(([re,full])=>{const old=it.name;it.name=old.replace(re,full);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)}));
   items.forEach(it=>{if(/\sfp$/i.test(it.name)){const old=it.name;it.cans=true;it.name=old.replace(/\sfp$/i,'');if(it.note)it.note=it.note.split(old).join(it.name)}});
-  items.forEach(it=>{it.raw=it.name;const k=normTok(it.name);if(learn.name&&learn.name[k])it.name=learn.name[k]});
+  items.forEach((it,k)=>{
+    it.raw=it.cans?it.name+' Fp':it.name;const n=learn.name&&learn.name[normTok(it.raw)];
+    if(n&&(it.cans||!/friendspack/i.test(n)))it.name=n;
+    else if(it.cans&&/^coca[ -]?cola$/i.test(it.name)){const p=items[k+1],old=it.name;it.name='Coca Cola Friendspack'+(p&&/^pfand/i.test(p.name)&&p.value===2.5?' 10x0,33l':'');if(it.note)it.note=it.note.split(old).join(it.name)}
+  });
   items.forEach(it=>{const old=it.name;it.name=fixWords(old);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)});
   items.forEach(it=>{it.categoryId=guessItemCategory(storeId,it.name,lines.join(' '));if(it.categoryId==='restaurant'&&(HOT_COUNTER.test(it.name)||(storeId==='rewe'&&REWE_COUNTER.test(it.name))))it.note=it.note?it.note+'\nWarme Theke':'Warme Theke'});
   fuelDiscount(items,text);
