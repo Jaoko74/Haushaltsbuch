@@ -51,11 +51,7 @@ function buildStats(exp){
   arr.forEach(d=>{d.children=[...d.kids.values()].sort((a,b)=>b.value-a.value)});
   return arr;
 }
-function chartData(data){
-  if(data.length<=10)return data;
-  const top=data.slice(0,9),rest=data.slice(9).reduce((a,d)=>a+d.value,0);
-  return top.concat([{name:'Weitere ('+(data.length-9)+')',icon:'…',color:'#c4c8d2',value:rest}]);
-}
+function chartData(data){return data}
 function statsEntryRow(e){
   const item=document.createElement('div');item.className='stats-item';
   const main=document.createElement('div');main.className='stats-item-main';
@@ -69,9 +65,9 @@ function statsEntryRow(e){
     const mt=document.createElement('span');mt.textContent=[sh?sh.name:'Kein Einkaufsort',e.date?fmtDate(e.date):''].filter(Boolean).join(' · ');meta.append(mt);
   }
   main.append(title,meta);
-  if(e.notes){const note=document.createElement('div');note.className='stats-item-note';note.textContent=keepCalc(e.notes);main.append(note)}
+  if(e.notes){const note=document.createElement('div');note.className='stats-item-note';note.textContent=keepCalc(e.notes);item.append(note)}
   const amount=document.createElement('div');amount.className='stats-item-amount';amount.textContent='−'+money(e.amount);
-  item.append(main,amount);return item;
+  item.prepend(main,amount);return item;
 }
 function statsAccordion(d,expenses,sub){
   const group=document.createElement('div');group.className='stats-category'+(sub?' sub':'');

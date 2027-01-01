@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 47 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 49 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -246,7 +246,7 @@ function saveScan(){
   const base=Date.now(),n=scanItems.length;
   if(scanReport){scanReport.saved=scanItems.map(i=>reportRow((i.name||'').trim(),Number(i.amount),i.categoryId,i.note));scanReport.date+=' (gespeichert: '+date+')';storeReport()}
   scanItems.forEach((it,i)=>{
-    const rec={id:base+(n-i),type:'expense',amount:Math.round(Number(it.amount)*100)/100,categoryId:it.categoryId,storeId,title:(it.name||'').trim()||cat(it.categoryId).name,date,notes:(it.note||'').trim()};
+    const rec={id:base+(n-i),batch:base,type:'expense',amount:Math.round(Number(it.amount)*100)/100,categoryId:it.categoryId,storeId,title:(it.name||'').trim()||cat(it.categoryId).name,date,notes:(it.note||'').trim()};
     if(rec.amount<0){rec.type='income';rec.categoryId='other-inc';rec.amount=-rec.amount;entries.unshift(rec);return}
     learnSize(it);
     entries.unshift(rec);
@@ -255,7 +255,7 @@ function saveScan(){
     if(it.raw&&normTok(it.raw)&&it.raw.trim()!==rec.title){learn.name[normTok(it.raw)]=rec.title}
   });
   if(storeId&&scanParsed)scanParsed.header.forEach(t=>bump(learn.alias,t,storeId,1));
-  selectedDate=date;viewMonth=parseDate(date);persist();resetForm();showView('calendar');renderCalendar();renderLearnInfo();
+  rememberBon(base);selectedDate=date;viewMonth=parseDate(date);persist();resetForm();showView('calendar');renderCalendar();renderLearnInfo();
 }
 // Formular leeren wie beim Start der App (auch die Kategorie)
 function cancelScan(){resetForm();const c=document.getElementById('category');const d=[...c.options].findIndex(o=>o.defaultSelected);c.selectedIndex=d<0?0:d;scanParsed=null;scanBackup=null}

@@ -18,7 +18,24 @@ let categories=loadCategories(),entries=loadEntries(),stores=loadStores(),learn=
 let viewMonth=new Date(),selectedDate=toISO(new Date()),formType='expense',editingId=null,chartType='pie';
 /* A bis Z, "Rest" und "Sonstiges" ans Ende (Gruppen behalten ihre Reihenfolge) */
 function byName(a,b){const last=x=>/\(Rest\)|\(Sonstiges\)|^Sonstig/.test(x.name)?1:0;return last(a)-last(b)||a.name.localeCompare(b.name,'de')}
-function persist(){categories.sort(byName);stores.sort(byName);localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings}))}
+function persist(){categories.sort(byName);stores.sort(byName);localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings}));updateUndoBtns()}
+/* Den zuletzt gescannten Bon komplett zurücknehmen */
+let bonJustSaved=false;
+function rememberBon(batch){bonJustSaved=true;try{localStorage.setItem('lastBon',String(batch))}catch(e){}}
+function lastBonEntries(){let b='';try{b=localStorage.getItem('lastBon')||''}catch(e){}return b?entries.filter(e=>String(e.batch)===b):[]}
+function updateUndoBtns(){
+  const has=lastBonEntries().length>0;
+  document.getElementById('undoBonCalendar').classList.toggle('hidden',!(has&&bonJustSaved));
+  document.getElementById('undoBonSettings').classList.toggle('hidden',!has);
+}
+function undoLastBon(){
+  const list=lastBonEntries();if(!list.length)return;
+  const sum=list.reduce((a,e)=>a+(e.type==='income'?-1:1)*e.amount,0),shop=storeById(list[0].storeId);
+  if(!confirm(list.length+(list.length===1?' Buchung':' Buchungen')+(shop?' von '+shop.name:'')+', '+money(Math.round(sum*100)/100)+' löschen?'))return;
+  entries=entries.filter(e=>!list.includes(e));
+  try{localStorage.removeItem('lastBon')}catch(e){}
+  persist();renderAll();
+}
 function toISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function money(n){return Number(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'}).replace(/\s€/,'€')}
 function monthKey(d){return (d||'').slice(0,7)}
@@ -45,7 +62,7 @@ function pickCalendarMonth(v){if(v){viewMonth=parseDate(v+'-01');selectedDate=nu
 function changeStatsMonth(delta){if(statsPeriod==='year'){statsYear+=delta;renderStats();return}const el=document.getElementById('statsMonth'),d=parseDate((el.value||monthKey(toISO(new Date())))+'-01');el.value=monthKey(toISO(new Date(d.getFullYear(),d.getMonth()+delta,1)));renderStats()}
 function changeMonth(delta){viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+delta,1);selectedDate=null;renderCalendar()}
 function goToday(){const now=new Date();selectedDate=toISO(now);viewMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar()}
-function renderAll(){renderCalendar();populateCategorySelect();populateStoreSelect();renderCategories();renderStats();callScan('renderLearnInfo')}
+function renderAll(){renderCalendar();populateCategorySelect();populateStoreSelect();renderCategories();renderStats();callScan('renderLearnInfo');updateUndoBtns()}
 function renderCalendar(){
   const y=viewMonth.getFullYear(),m=viewMonth.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate();
   document.getElementById('calendarMonth').textContent=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(viewMonth);
@@ -128,7 +145,7 @@ function saveEntry(){
   const record={type:formType,amount,categoryId,storeId,title:title||cat(categoryId).name,date,notes};
   if(editingId===null||scanMeta)callScan('learnFrom',record);
   if(editingId!==null){const e=entries.find(x=>String(x.id)===String(editingId));if(e)Object.assign(e,record)}
-  else entries.unshift({id:Date.now(),...record});
+  else{const id=Date.now();entries.unshift(scanMeta?{id,batch:id,...record}:{id,...record});if(scanMeta)rememberBon(id)}
   selectedDate=date;viewMonth=parseDate(date);persist();resetForm();showView('calendar');renderCalendar();
 }
 function editEntry(id){
