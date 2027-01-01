@@ -122,13 +122,22 @@ function drawChart(data,total){
     const val=document.createElement('b');val.textContent=money(d.value);
     item.append(sw,label,val);legend.append(item);
   });
+  let bars=document.getElementById('bars');
+  if(!bars){bars=document.createElement('div');bars.id='bars';canvas.after(bars)}
+  bars.innerHTML='';canvas.classList.toggle('hidden',chartType==='bar');bars.classList.toggle('hidden',chartType!=='bar');
   if(chartType==='bar'){
-    const rowH=66,h=Math.max(150,data.length*rowH+20);canvas.width=w;canvas.height=h;ctx.clearRect(0,0,w,h);
-    const left=12,right=12,barW=w-left-right,max=Math.max(...data.map(d=>d.value),1);
-    data.forEach((d,i)=>{
-      const y=12+i*rowH;ctx.fillStyle='#444956';ctx.font='bold 15px sans-serif';ctx.textAlign='left';ctx.fillText(((d.icon&&!d.logoShop?d.icon+' ':'')+d.name).slice(0,35),left,y+17);
-      ctx.fillStyle='#30323a';ctx.font='bold 14px sans-serif';ctx.textAlign='right';ctx.fillText(money(d.value),w-right,y+17);
-      ctx.fillStyle='#edf0f5';ctx.fillRect(left,y+26,barW,17);ctx.fillStyle=d.color;ctx.fillRect(left,y+26,Math.max(2,barW*d.value/max),17);
+    const max=Math.max(...data.map(d=>d.value),1);
+    if(!data.length)bars.innerHTML='<div class="empty">Noch keine Ausgaben</div>';
+    data.forEach(d=>{
+      const row=document.createElement('div');row.className='barrow';
+      const head=document.createElement('div');head.className='barhead';
+      const label=document.createElement('span');label.className='barlabel';
+      if(d.logoShop)label.append(storeLogo(d.logoShop,22));else if(d.icon){const ic=document.createElement('span');ic.textContent=d.icon;label.append(ic)}
+      const text=document.createElement('span');text.textContent=d.name;label.append(text);
+      const val=document.createElement('b');val.textContent=money(d.value);
+      const track=document.createElement('div');track.className='bartrack';
+      const fill=document.createElement('i');fill.style.width=Math.max(0.5,d.value/max*100)+'%';fill.style.background=d.color;
+      track.append(fill);head.append(label,val);row.append(head,track);bars.append(row);
     });return;
   }
   canvas.width=600;canvas.height=470;ctx.clearRect(0,0,600,470);
