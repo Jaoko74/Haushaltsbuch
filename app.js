@@ -20,12 +20,11 @@ let viewMonth=new Date(),selectedDate=toISO(new Date()),formType='expense',editi
 function byName(a,b){const last=x=>/\(Rest\)|\(Sonstiges\)|^Sonstig/.test(x.name)?1:0;return last(a)-last(b)||a.name.localeCompare(b.name,'de')}
 function persist(){categories.sort(byName);stores.sort(byName);localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings}));updateUndoBtns()}
 /* Den zuletzt gescannten Bon komplett zurücknehmen */
-let bonJustSaved=false;
-function rememberBon(batch){bonJustSaved=true;try{localStorage.setItem('lastBon',String(batch))}catch(e){}}
+function rememberBon(batch){try{localStorage.setItem('lastBon',String(batch))}catch(e){}}
 function lastBonEntries(){let b='';try{b=localStorage.getItem('lastBon')||''}catch(e){}return b?entries.filter(e=>String(e.batch)===b):[]}
 function updateUndoBtns(){
   const has=lastBonEntries().length>0;
-  document.getElementById('undoBonCalendar').classList.toggle('hidden',!(has&&bonJustSaved));
+  document.getElementById('undoBonCalendar').classList.toggle('hidden',!lastBonEntries().some(e=>e.date===selectedDate));
   document.getElementById('undoBonSettings').classList.toggle('hidden',!has);
 }
 function undoLastBon(){
@@ -98,6 +97,7 @@ function renderDayEntries(){
   }
   const list=entries.filter(e=>e.date===selectedDate).sort((a,b)=>Number(b.id)-Number(a.id));
   document.getElementById('selectedDateTitle').innerHTML='Buchungen am <span class="nowrap">'+new Intl.DateTimeFormat('de-DE',{weekday:'long'}).format(parseDate(selectedDate))+fmtDate(selectedDate).slice(2)+'</span>';
+    updateUndoBtns();
   document.getElementById('focusDate').textContent=fmtDate(selectedDate);
   tag.classList.toggle('hidden',selectedDate!==toISO(new Date()));
   document.getElementById('dayExpense').textContent=money(sum(list,'expense'));document.getElementById('dayIncome').textContent=money(sum(list,'income'));
