@@ -104,7 +104,7 @@ function entryElement(e){
   const del=document.createElement('button');del.type='button';del.className='deleteoption';del.textContent='⌫  Löschen';del.onclick=()=>{closeEntryMenus();deleteEntry(e.id)};
   menu.append(edit,del);menuWrap.append(menuButton,menu);right.append(amount,menuWrap);
   const title=document.createElement('div');title.className='entrytitle';title.textContent=e.title||c.name;div.append(icon,main,right,title);
-  if(e.notes){const note=document.createElement('div');note.className='entrynote';note.textContent=e.notes;div.append(note)}
+  if(e.notes){const note=document.createElement('div');note.className='entrynote';note.textContent=keepCalc(e.notes);div.append(note)}
   return div;
 }
 document.addEventListener('click',event=>{if(!event.target.closest('.entrymenuwrap'))closeEntryMenus()});

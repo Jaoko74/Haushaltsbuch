@@ -19,7 +19,7 @@ function loadTesseract(){
   });
   return tesseractPromise;
 }
-const SCAN_VERSION='Version 46 · Kassenzettel-Scan aktiv';
+const SCAN_VERSION='Version 47 · Kassenzettel-Scan aktiv';
 let scanDebug='';
 function splitStrips(src,target){
   const w=src.width,h=src.height;target=target||450;if(h<=target*1.3)return [src];
@@ -209,6 +209,8 @@ function togglePfand(){
   }
   renderPositions();
 }
+/* Rechnung "× 2 à 6,89€ = 13,78€" beim Anzeigen zusammenhalten: Umbruch nur davor */
+function keepCalc(text){return String(text).replace(/× \d+ à [^ \n]+ = [^ \n]+/g,m=>m.replace(/ /g,'\u00a0'))}
 function growNote(t){t.style.height='auto';if(t.scrollHeight)t.style.height=(t.scrollHeight+2)+'px'}
 function posRow(it){
   const row=document.createElement('div'),topRow=document.createElement('div'),bottomRow=document.createElement('div');
@@ -221,7 +223,7 @@ function posRow(it){
   const sel=document.createElement('select');sel.setAttribute('aria-label','Kategorie');
   fillCategorySelect(sel,'expense');
   sel.value=it.categoryId;sel.onchange=()=>{it.categoryId=sel.value};
-  const note=document.createElement('textarea');note.rows=1;note.value=it.note||'';note.placeholder='Anmerkung, z. B. 2kg';note.setAttribute('aria-label','Anmerkung');note.oninput=()=>{it.note=note.value;growNote(note)};requestAnimationFrame(()=>growNote(note));
+  const note=document.createElement('textarea');note.rows=1;note.value=keepCalc(it.note||'');note.placeholder='Anmerkung, z. B. 2kg';note.setAttribute('aria-label','Anmerkung');note.oninput=()=>{it.note=note.value.replace(/\u00a0/g,' ');growNote(note)};requestAnimationFrame(()=>growNote(note));
   topRow.append(name,amt,del);bottomRow.append(sel,note);row.append(topRow,bottomRow);return row;
 }
 function updatePosSum(){

@@ -297,7 +297,7 @@ function parseReceipt(text){
   items.forEach(it=>{if(/\sfp$/i.test(it.name)){const old=it.name;it.cans=true;it.name=old.replace(/\sfp$/i,'');if(it.note)it.note=it.note.split(old).join(it.name)}});
   items.forEach((it,k)=>{
     it.raw=it.cans?it.name+' Fp':it.name;const n=learn.name&&learn.name[normTok(it.raw)];
-    if(n&&(it.cans||!/friendspack/i.test(n)))it.name=n;
+    if(n&&(it.cans||!/friendspack/i.test(n))){if(it.note)it.note=it.note.split(it.name).join(n);it.name=n}
     else if(it.cans&&/^coca[ -]?cola$/i.test(it.name)){const p=items[k+1],old=it.name;it.name='Coca Cola Friendspack'+(p&&/^pfand/i.test(p.name)&&p.value===2.5?' 10x0,33l':'');if(it.note)it.note=it.note.split(old).join(it.name)}
   });
   items.forEach(it=>{const old=it.name;it.name=fixWords(old);if(it.note&&it.name!==old)it.note=it.note.split(old).join(it.name)});

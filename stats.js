@@ -69,7 +69,7 @@ function statsEntryRow(e){
     const mt=document.createElement('span');mt.textContent=[sh?sh.name:'Kein Einkaufsort',e.date?fmtDate(e.date):''].filter(Boolean).join(' · ');meta.append(mt);
   }
   main.append(title,meta);
-  if(e.notes){const note=document.createElement('div');note.className='stats-item-note';note.textContent=e.notes;main.append(note)}
+  if(e.notes){const note=document.createElement('div');note.className='stats-item-note';note.textContent=keepCalc(e.notes);main.append(note)}
   const amount=document.createElement('div');amount.className='stats-item-amount';amount.textContent='−'+money(e.amount);
   item.append(main,amount);return item;
 }
