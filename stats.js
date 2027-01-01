@@ -1,5 +1,5 @@
 /* Monatsauswertung: Gruppen, Kategorien, Einkaufsorte */
-let statsMode='group',statsPeriod='month',statsYear=new Date().getFullYear();
+let statsType='expense',statsMode='group',statsPeriod='month',statsYear=new Date().getFullYear();
 function setStatsPeriod(p){
   if(p==='year'&&statsPeriod!=='year')statsYear=Number(document.getElementById('statsMonth').value.slice(0,4))||new Date().getFullYear();
   statsPeriod=p;['month','year'].forEach(k=>document.getElementById('period_'+k).classList.toggle('active',k===p));renderStats();
@@ -34,6 +34,16 @@ function openMonthSheet(id){
 }
 function tapStatsTitle(){if(statsPeriod==='year')openYearSheet();else openMonthSheet('statsMonth')}
 function setStatsMode(m){statsMode=m;['group','category','store'].forEach(k=>{const b=document.getElementById('mode_'+k);if(b)b.classList.toggle('active',k===m)});renderStats()}
+/* Einnahmen haben keine Gruppen: dort nur Kategorien und Einkaufsorte */
+let modeBeforeIncome=null;
+function setStatsType(t){
+  statsType=t;['expense','income'].forEach(k=>document.getElementById('type_'+k).classList.toggle('active',k===t));
+  document.getElementById('mode_group').classList.toggle('hidden',t==='income');
+  if(t==='income'&&statsMode==='group'){modeBeforeIncome='group';setStatsMode('category')}
+  else if(t==='expense'&&modeBeforeIncome){const m=modeBeforeIncome;modeBeforeIncome=null;setStatsMode(m)}
+  else renderStats();
+}
+const typeWord=()=>statsType==='income'?'Einnahmen':'Ausgaben';
 function chartColorForShop(sh){if(!sh)return '#b0b3bd';const c=sh.color||'#7c8798';return lumaOf(c)>0.85?((sh.fg&&lumaOf(sh.fg)<0.8)?sh.fg:'#9aa0ad'):c}
 function buildStats(exp){
   const map=new Map();
@@ -66,7 +76,7 @@ function statsEntryRow(e){
   }
   main.append(title,meta);
   if(e.notes){const note=document.createElement('div');note.className='stats-item-note';note.textContent=keepCalc(e.notes);item.append(note)}
-  const amount=document.createElement('div');amount.className='stats-item-amount';amount.textContent='−'+money(e.amount);
+  const amount=document.createElement('div');amount.className='stats-item-amount';amount.textContent=(e.type==='income'?'+':'−')+money(e.amount);if(e.type==='income')amount.classList.add('inc');
   item.prepend(main,amount);return item;
 }
 function statsAccordion(d,expenses,sub){
@@ -78,7 +88,7 @@ function statsAccordion(d,expenses,sub){
   const nameWrap=document.createElement('div');
   const name=document.createElement('div');name.className='stats-category-name';name.textContent=d.name;
   const percent=document.createElement('div');percent.className='stats-category-percent';
-  percent.textContent=expenses?(d.value/expenses*100).toLocaleString('de-DE',{maximumFractionDigits:1})+'% der Ausgaben · '+d.entries.length+(d.entries.length===1?'\u00a0Buchung':'\u00a0Buchungen'):'';
+  percent.textContent=expenses?(d.value/expenses*100).toLocaleString('de-DE',{maximumFractionDigits:1})+'% der '+typeWord()+' · '+d.entries.length+(d.entries.length===1?'\u00a0Buchung':'\u00a0Buchungen'):'';
   nameWrap.append(name,percent);
   const total=document.createElement('div');total.className='stats-category-total';total.textContent=money(d.value);
   const arrow=document.createElement('div');arrow.className='stats-category-arrow';arrow.textContent='⌄';
@@ -97,19 +107,20 @@ function renderStats(){
   document.getElementById('statsMonth').value=key;document.getElementById('statsMonthName').textContent=yr?String(statsYear):monthTitle(key);
   document.getElementById('statsMonth').classList.toggle('hidden',yr);
   document.getElementById('statsBalanceLabel').textContent=yr?'Jahressaldo':'Monatssaldo';
-  const list=entries.filter(e=>yr?String(e.date).startsWith(statsYear+'-'):monthKey(e.date)===key),exp=list.filter(e=>e.type==='expense');
+  const list=entries.filter(e=>yr?String(e.date).startsWith(statsYear+'-'):monthKey(e.date)===key),exp=list.filter(e=>e.type===statsType);
   const expenses=sum(list,'expense'),income=sum(list,'income');
   document.getElementById('statsExpense').textContent=money(expenses);
   document.getElementById('statsIncome').textContent=money(income);
   document.getElementById('statsBalance').textContent=money(income-expenses);
-  const titles={group:'Ausgaben nach Gruppe',category:'Ausgaben nach Kategorie',store:'Ausgaben nach Einkaufsort'};
+  const titles={group:typeWord()+' nach Gruppe',category:typeWord()+' nach Kategorie',store:typeWord()+' nach Einkaufsort'};
   const t1=document.getElementById('statsTitle'),t2=document.getElementById('statsDetailTitle');
   if(t1)t1.textContent=titles[statsMode];if(t2)t2.textContent=statsMode==='group'?'Gruppen im Detail':(statsMode==='store'?'Einkaufsorte im Detail':'Kategorien im Detail');
   const data=buildStats(exp);
-  drawChart(chartData(data),expenses);
+  const total=statsType==='income'?income:expenses;
+  drawChart(chartData(data),total);
   const details=document.getElementById('statsDetails');details.innerHTML='';
-  if(!data.length){details.innerHTML='<div class="empty">'+(yr?'In diesem Jahr':'In diesem Monat')+' sind noch keine Ausgaben vorhanden.</div>';return}
-  data.forEach(d=>details.append(statsAccordion(d,expenses,false)));
+  if(!data.length){details.innerHTML='<div class="empty">'+(yr?'In diesem Jahr':'In diesem Monat')+' sind noch keine '+typeWord()+' vorhanden.</div>';return}
+  data.forEach(d=>details.append(statsAccordion(d,total,false)));
 }
 function setChart(type){chartType=type;document.getElementById('pieBtn').classList.toggle('active',type==='pie');document.getElementById('barBtn').classList.toggle('active',type==='bar');renderStats()}
 function drawChart(data,total){
@@ -127,12 +138,12 @@ function drawChart(data,total){
   bars.innerHTML='';canvas.classList.toggle('hidden',chartType==='bar');bars.classList.toggle('hidden',chartType!=='bar');
   if(chartType==='bar'){
     const max=Math.max(...data.map(d=>d.value),1);
-    if(!data.length)bars.innerHTML='<div class="empty">Noch keine Ausgaben</div>';
+    if(!data.length)bars.innerHTML='<div class="empty">Noch keine '+typeWord()+'</div>';
     data.forEach(d=>{
       const row=document.createElement('div');row.className='barrow';
       const head=document.createElement('div');head.className='barhead';
       const label=document.createElement('span');label.className='barlabel';
-      if(d.logoShop)label.append(storeLogo(d.logoShop,22));else if(d.icon){const ic=document.createElement('span');ic.textContent=d.icon;label.append(ic)}
+      if(d.logoShop)label.append(storeLogo(d.logoShop,16));else if(d.icon){const ic=document.createElement('span');ic.textContent=d.icon;label.append(ic)}
       const text=document.createElement('span');text.textContent=d.name;label.append(text);
       const val=document.createElement('b');val.textContent=money(d.value);
       const track=document.createElement('div');track.className='bartrack';
@@ -141,10 +152,10 @@ function drawChart(data,total){
     });return;
   }
   canvas.width=600;canvas.height=470;ctx.clearRect(0,0,600,470);
-  if(!data.length){ctx.fillStyle='#858895';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText('Noch keine Ausgaben',300,235);return}
+  if(!data.length){ctx.fillStyle='#858895';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillText('Noch keine '+typeWord(),300,235);return}
   const cx=300,cy=225,r=155;let angle=-Math.PI/2;
   data.forEach(d=>{const next=angle+(d.value/total)*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,next);ctx.closePath();ctx.fillStyle=d.color;ctx.fill();angle=next});
   ctx.beginPath();ctx.arc(cx,cy,88,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
-  ctx.fillStyle='#777b89';ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('Ausgaben',cx,cy-7);
+  ctx.fillStyle='#777b89';ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText(typeWord(),cx,cy-7);
   ctx.fillStyle='#20212a';ctx.font='bold 25px sans-serif';ctx.fillText(money(total),cx,cy+25);
 }

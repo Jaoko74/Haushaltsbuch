@@ -191,3 +191,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .bartrack i{display:block;height:100%}
 #bars{padding-top:14px}
 .chartwrap:has(#bars:not(.hidden)){min-height:0}
+.barhead{font-size:11px;margin-bottom:4px}
+.barlabel{gap:6px}
+#period_month,#period_year{font-size:15px}
+.stats-item-amount.inc{color:#159a68}
