@@ -12,7 +12,7 @@ const CAT_RULES=[
 [/h&m|\bzara\b|c&a|\bkik\b|takko|deichmann|bekleidung|schuhe/i,'clothes']
 ];
 const SUMLIKE=/EUR\s*-?\d{1,3}(?:\.\d{3})*\s?[.,]\s?\d{2}\s*$/i;
-const NOT_ITEM=/\bcard\b|komfort|bet\s?rag|gesa|summe|gesamt|total|zu zahlen|zahlbetrag|endbetrag|betrag|\bbar\b|bargeld|\bec\b|ec-?karte|girocard|\bkarte\b|visa|mastercard|mwst|mw\.?st|\bust\b|steuer|netto|brutto|r[üu]ckgeld|gegeben|kundenbeleg|\btse\b|\bbeleg\b|\bbon\b|datum|uhrzeit|terminal|trace|payback|punkte|ersparnis|bonus|\btel\b|telefon|\bkasse\b|bediener|filiale|ust-?id|www\.|vielen dank/i;
+const NOT_ITEM=/\bsumm\b|\bcard\b|komfort|bet\s?rag|gesa|summe|gesamt|total|zu zahlen|zahlbetrag|endbetrag|betrag|\bbar\b|bargeld|\bec\b|ec-?karte|girocard|\bkarte\b|visa|mastercard|mwst|mw\.?st|\bust\b|steuer|netto|brutto|r[üu]ckgeld|gegeben|kundenbeleg|\btse\b|\bbeleg\b|\bbon\b|datum|uhrzeit|terminal|trace|payback|punkte|ersparnis|bonus|\btel\b|telefon|\bkasse\b|bediener|filiale|ust-?id|www\.|vielen dank/i;
 function normTok(s){return String(s||'').toUpperCase().replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ß/g,'SS').replace(/[^A-Z0-9]/g,'')}
 function tokensOf(s){return String(s||'').toUpperCase().match(/[A-ZÄÖÜ0-9]+/g)||[]}
 function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
@@ -30,18 +30,20 @@ function parseAmounts(line){
 }
 function findDate(lines){
   const now=new Date(),limit=new Date(now.getFullYear(),now.getMonth(),now.getDate()+2);
-  // Alle Daten zählen: das häufigste gewinnt, bei Gleichstand vierstelliges Jahr, sonst das erste
+  // Häufigstes Datum gewinnt (auch aus der TSE-Zeile), dann vierstelliges Jahr, dann die Angabe weiter unten
   const found=new Map();
-  const re=/(?:^|[^\d])(\d{1,2})[.,\/-]\s?(\d{1,2})[.,\/-]\s?(\d{4}|\d{2})(?!\d)/g;
-  for(const l of lines){let m;re.lastIndex=0;
-    while((m=re.exec(l))){
-      let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;
-      if(d<1||d>31||mo<1||mo>12||y<2000)continue;
-      const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt>limit)continue;
-      const key=toISO(dt),e=found.get(key)||{key,count:0,full:0};
-      e.count++;if(m[3].length===4)e.full=1;found.set(key,e);
-    }}
-  const best=[...found.values()].sort((a,b)=>b.count-a.count||b.full-a.full)[0];
+  const add=(y,mo,d,full,pos)=>{
+    if(d<1||d>31||mo<1||mo>12||y<2000)return;
+    const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt>limit)return;
+    const key=toISO(dt),e=found.get(key)||{key,count:0,full:0,pos:0};
+    e.count++;if(full)e.full=1;e.pos=pos;found.set(key,e);
+  };
+  const re=/(?:^|[^\d])(\d{1,2})\s?[.,\/-]\s?(\d{1,2})\s?[.,\/-]\s?(\d{4}|\d{2})(?!\d)/g,iso=/(?:^|[^\d])(20\d\d)-(\d\d)-(\d\d)/g;
+  lines.forEach((l,pos)=>{let m;re.lastIndex=0;iso.lastIndex=0;
+    while((m=re.exec(l)))add(+m[3]<100?+m[3]+2000:+m[3],+m[2],+m[1],m[3].length===4,pos);
+    while((m=iso.exec(l)))add(+m[1],+m[2],+m[3],true,pos);
+  });
+  const best=[...found.values()].sort((a,b)=>b.count-a.count||b.full-a.full||b.pos-a.pos)[0];
   return best?best.key:null;
 }
 function headerTokens(lines){
@@ -109,6 +111,14 @@ const REWE_COUNTER=/kartoffel\s*-?auflauf/i;
 const HOT_COUNTER=/(fleisch|leber)\s*-?k(ä|ae)se?\s*-?(br(ö|oe|\.|\b)|semmel|weck)/i;
 /* Wörterliste: Umlaute, Abkürzungen, Umgangssprache. Wächst mit den Scan-Berichten. */
 const WORD_FIXES=[
+[/^dr\.?\s?[o0]etk(er|\.)?\s?ri(st)?\.\s?pep\.?\s?sa(l)?\.?$/gi,'Dr. Oetker Ristorante Pepperoni Salame'],
+[/^dr\.?\s?[o0]etk(er|\.)?\s?rist\.\s?sal\.?\s?moz\.?$/gi,'Dr. Oetker Ristorante Salame Mozzarella Pesto'],
+[/\bfr\.\s?bay\.\s?(?=bauern)/gi,'Frische Bayerische '],
+[/\bspeisek(art)?(?![a-zäöü])\.?/gi,'Speisekartoffeln'],
+[/\bsalats(?![a-zäöü])\.?/gi,'Salatsauce'],
+[/\bromarispentom(aten)?(?![a-zäöü])\.?/gi,'Roma-Rispentomaten'],
+[/^red\s?[bz]u[l1i]{1,2}\s+dragonb\w*\s+g$/gi,'Red Bull Dragonberry (groß)'],
+[/^(\d\s+)?shake vanille r$/gi,'Vanille-Shake (normal)'],
 [/kart\.?\s?sal(at)?\.?(?![a-zäöü])/gi,'Kartoffelsalat'],
 [/\bess\.?\/\s?(oel|öl)\b/gi,'Essig/Öl'],
 [/gew(ue|ü)rz\s?spekulat(iu?s?)?(?![a-zäöü])(\s?\.)?/gi,'Gewürzspekulatius'],
@@ -126,7 +136,7 @@ function fixWords(name){
   return WORD_FIXES.reduce((t,[re,full])=>t.replace(re,m=>m[0]===m[0].toLowerCase()&&m[0]!==m[0].toUpperCase()?full.toLowerCase():full),String(name||''));
 }
 /* Fertiggerichte bleiben Lebensmittel (Rest), egal was drauf oder drin ist */
-const ALWAYS_FOOD=/pizza(?![a-zäöü])|kartoffel\s*-?salat/i;
+const ALWAYS_FOOD=/pizza(?![a-zäöü])|ristorante|salat[ -]?(so[sß]|sauce|dressing|s(?![a-zäöü]))|dressing|kartoffel\s*-?salat/i;
 const ITEM_RULES=[
 [HOT_COUNTER,'restaurant'],
 [/gl(ü|ue)hwein/i,'alcohol'],
@@ -190,6 +200,7 @@ function qtyInfo(str){
 }
 function guessItemCategory(storeId,name,fullText){
   const shop=storeId?storeById(storeId):null;
+  if(storeId==='nordsee'||storeId==='mcdonalds')return 'restaurant';
   if(ALWAYS_FOOD.test(name)&&!(shop&&shop.cat==='restaurant'))return 'food';
   const expIds=new Set(categories.filter(c=>c.type==='expense').map(c=>c.id));
   const sc={};
@@ -210,9 +221,28 @@ function fuelDiscount(items,text){
     if(l&&r&&Math.abs(num(l[1])*per+num(r[2]))<=0.015)it.note=it.note.replace(r[0],'\n'+r[1]+' '+l[1]+'l à '+m[1].replace('.',',')+'€/l = '+r[2]);
   });
 }
+/* Kleiner Lesefehler: passt ein korrigierter Preis zur Summe UND steht er woanders auf dem Bon? */
+function fixDigits(items,total,lines){
+  if(total===null||items.length<2)return;
+  const diff=Math.round((total-items.reduce((a,i)=>a+i.value,0))*100)/100;
+  if(!diff||Math.abs(diff)>0.09)return;
+  const all=lines.flatMap(l=>parseAmounts(l).map(a=>a.value));
+  const hit=items.filter(i=>all.some(v=>Math.abs(v-i.value-diff)<0.005));
+  if(hit.length===1)hit[0].value=Math.round((hit[0].value+diff)*100)/100;
+}
+/* Nordsee: Pfand 0,25 und das Snack-Menü ohne lesbaren Preis (Rest zur Summe) */
+function nordseeMenu(items,total,lines){
+  items.forEach(i=>{if(/pfand.*0[,.]25/i.test(i.name)&&Math.abs(i.value-0.25)<=0.03)i.value=0.25});
+  const k=lines.findIndex(l=>/^snack\s*me/i.test(l));
+  if(k<0||total===null||items.some(i=>/^snack/i.test(i.name)))return;
+  const rest=Math.round((total-items.reduce((a,i)=>a+i.value,0))*100)/100;if(rest<=0)return;
+  const block=lines.slice(k+1,k+5).join(' '),parts=[[/pommes/i,'Pommes'],[/remoulade/i,'Remoulade'],[/cola/i,'Cola 0,5l']].filter(p=>p[0].test(block)).map(p=>p[1]);
+  const at=items.findIndex(i=>/pfand/i.test(i.name));
+  items.splice(at<0?items.length:at,0,{name:'Snack-Menü',value:rest,note:parts.join(', ')});
+}
 function parseReceipt(text){
   const lines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim().replace(/^[|!\/\\'‘’`´:;.,\s]+/,'').replace(/[|!\\'‘’`´{};\s]+$/,'').replace(/^[a-z]\s+(?=\S)/,'')).filter(Boolean);
-  const STRONG=/summe|gesamtbetrag|gesamt|total|zu zahlen|zahlbetrag|endbetrag|bet\s?rag/i,WEAK=/zwischen|mwst|mw\.?st|\bust\b|steuer|netto|brutto|gegeben|r[üu]ckgeld|\bbar\b|\bec\b|karte/i;
+  const STRONG=/\bsumm\b|summe|gesamtbetrag|gesamt|total|zu zahlen|zahlbetrag|endbetrag|bet\s?rag/i,WEAK=/zwischen|mwst|mw\.?st|\bust\b|steuer|netto|brutto|gegeben|r[üu]ckgeld|\bbar\b|\bec\b|karte/i;
   let total=null,totalIdx=-1,totalFound=false;
   for(let i=0;i<lines.length;i++){
     const l=lines[i];if(!(STRONG.test(l)||SUMLIKE.test(l))||WEAK.test(l))continue;
@@ -283,6 +313,8 @@ function parseReceipt(text){
     const sm=Math.round(items.reduce((x,i)=>x+i.value,0)*100)/100;
     if(Math.abs(sm-total)>0.02){for(let k=items.length-1;k>=0;k--){if(Math.abs(items[k].value-total)<0.005&&Math.abs(sm-items[k].value-total)<0.02){items.splice(k,1);break}}}
   }
+  fixDigits(items,total,lines);
+  if(findStore(lines)==='nordsee')nordseeMenu(items,total,lines);
   const itemsSum=Math.round(items.reduce((s,i)=>s+i.value,0)*100)/100;
   const warnings=[];
   if(total===null){
