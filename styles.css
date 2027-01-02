@@ -197,3 +197,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width
 .chartwrap:has(#bars:not(.hidden)){min-height:0}
 #period_month,#period_year{font-size:15px}
 .stats-item-amount.inc{color:#159a68}
+
+.repeatinfo{font-size:12px;color:var(--muted);margin-top:2px}
+.bookedover{position:fixed;inset:0;z-index:50;background:rgba(20,22,30,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.bookedbox{width:min(420px,100%);max-height:85%;background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:8px}
+.bookedbox h2{margin:0;font-size:17px}
+.bookedlist{overflow-y:auto;min-height:0}
+.bookedrow{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.bookedrow small{color:var(--muted);flex:none}
+.bookedrow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.bookedrow strong{flex:none}
+#repeatList .catitem+.catitem{margin-top:8px}

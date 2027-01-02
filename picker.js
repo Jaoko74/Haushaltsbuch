@@ -1,5 +1,5 @@
 /* Eigenes Auswahlfenster: Symbol links, Bezeichnung daneben (auch in der zweiten Zeile) */
-const PICK_SEL='#category,#store,#posStore,#searchCat,#searchStore,#newCatGroup,.posrow select';
+const PICK_SEL='#category,#store,#posStore,#searchCat,#searchStore,#newCatGroup,#repeat,.posrow select';
 const STORE_GROUP_ICONS={'Lebensmittel & Drogerie':'🛒','Mode, Haushalt & Tier':'👕','Bau, Möbel & Garten':'🔨','Elektronik & Online':'💻','Tankstellen':'⛽','Essen, Café & Bäcker':'🍽️','Sonstiges':'📦','Eigene':'🏷️'};
 const isStoreSel=s=>/store/i.test(s.id);
 function pickParts(sel,value,text){
@@ -7,6 +7,7 @@ function pickParts(sel,value,text){
   const group=sel.id==='newCatGroup'?value:(value.startsWith('g:')?value.slice(2):null);
   if(group!==null){const g=CAT_GROUPS.find(x=>x.name===group);return [isStoreSel(sel)?icon(STORE_GROUP_ICONS[group]||'🏷️'):icon(g?g.icon:'🏷️',g&&g.color),text]}
   if(!value)return [icon('▫️'),text];
+  if(sel.id==='repeat')return [icon('🔁'),text];
   if(isStoreSel(sel)){const s=storeById(value);if(s){const l=storeLogo(s,30);l.classList.add('pickico');return [l,s.name]}return [icon('🏪'),text]}
   const c=cat(value);return [icon(c.icon,c.color),c.name];
 }

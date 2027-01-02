@@ -12,13 +12,14 @@ function callScan(fn,...a){try{if(typeof window[fn]==='function')return window[f
 function loadLearn(){const x=readSaved(),l=x&&x.learn;return {storeCat:(l&&l.storeCat)||{},alias:(l&&l.alias)||{},word:(l&&l.word)||{},name:(l&&l.name)||{}}}
 function mergeStores(defaults,saved){const map=new Map();(defaults||[]).forEach(d=>{if(d&&d.id)map.set(d.id,{...d})});(saved||[]).forEach(x=>{if(!x||!x.id)return;const d=map.get(x.id);if(d&&!d.custom){if(x.logo)d.logo=x.logo}else map.set(x.id,{...(d||{}),...x})});return [...map.values()]}
 function loadStores(){const x=readSaved();const saved=x&&Array.isArray(x.stores)?x.stores:[];return mergeStores(DEFAULT_STORES,saved)}
+function loadRepeats(){const x=readSaved();return x&&Array.isArray(x.repeats)?x.repeats:[]}
 function loadSettings(){const x=readSaved(),st=x&&x.settings;return {webLogos:st&&typeof st.webLogos==='boolean'?st.webLogos:true}}
 let scanMeta=null;
-let categories=loadCategories(),entries=loadEntries(),stores=loadStores(),learn=loadLearn(),settings=loadSettings();
+let categories=loadCategories(),entries=loadEntries(),stores=loadStores(),learn=loadLearn(),settings=loadSettings(),repeats=loadRepeats();
 let viewMonth=new Date(),selectedDate=toISO(new Date()),formType='expense',editingId=null,chartType='pie';
 /* A bis Z, "Rest" und "Sonstiges" ans Ende (Gruppen behalten ihre Reihenfolge) */
 function byName(a,b){const last=x=>/\(Rest\)|\(Sonstiges\)|^Sonstig/.test(x.name)?1:0;return last(a)-last(b)||a.name.localeCompare(b.name,'de')}
-function persist(){categories.sort(byName);stores.sort(byName);localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings}));updateUndoBtns()}
+function persist(){categories.sort(byName);stores.sort(byName);localStorage.setItem(STORAGE_KEY,JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings,repeats}));updateUndoBtns()}
 /* Den zuletzt gescannten Bon komplett zurücknehmen */
 function rememberBon(batch){try{localStorage.setItem('lastBon',String(batch))}catch(e){}}
 function lastBonEntries(){let b='';try{b=localStorage.getItem('lastBon')||''}catch(e){}return b?entries.filter(e=>String(e.batch)===b):[]}
@@ -46,13 +47,13 @@ function storeById(id){return stores.find(s=>s.id===id)}
 function sum(list,type){return list.filter(e=>e.type===type).reduce((a,e)=>a+Number(e.amount||0),0)}
 function init(){
   document.getElementById('todayLabel').textContent=new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
-  document.getElementById('date').value=selectedDate;document.getElementById('statsMonth').value=monthKey(selectedDate);persist();renderAll();
+  document.getElementById('date').value=selectedDate;document.getElementById('statsMonth').value=monthKey(selectedDate);const added=runRecurring();persist();renderAll();if(added.length)showBooked(added);
 }
 function showView(name){
   closeEntryMenus();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.getElementById(name+'View').classList.add('active');
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===name));
-  if(name==='stats')renderStats();if(name==='search')renderSearch();if(name==='settings'){renderCategories();renderStores();callScan('renderLearnInfo')}
+  if(name==='stats')renderStats();if(name==='search')renderSearch();if(name==='settings'){renderCategories();renderStores();renderRepeats();callScan('renderLearnInfo')}
   if(name==='add'){populateCategorySelect();populateStoreSelect()}document.querySelector('.app').scrollTop=0;
 }
 function openPicker(i){try{i.showPicker()}catch(e){}}
@@ -61,7 +62,7 @@ function pickCalendarMonth(v){if(v){viewMonth=parseDate(v+'-01');selectedDate=nu
 function changeStatsMonth(delta){if(statsPeriod==='year'){statsYear+=delta;renderStats();return}const el=document.getElementById('statsMonth'),d=parseDate((el.value||monthKey(toISO(new Date())))+'-01');el.value=monthKey(toISO(new Date(d.getFullYear(),d.getMonth()+delta,1)));renderStats()}
 function changeMonth(delta){viewMonth=new Date(viewMonth.getFullYear(),viewMonth.getMonth()+delta,1);selectedDate=null;renderCalendar()}
 function goToday(){const now=new Date();selectedDate=toISO(now);viewMonth=new Date(now.getFullYear(),now.getMonth(),1);renderCalendar()}
-function renderAll(){renderCalendar();populateCategorySelect();populateStoreSelect();renderCategories();renderStats();callScan('renderLearnInfo');updateUndoBtns()}
+function renderAll(){renderCalendar();populateCategorySelect();populateStoreSelect();renderCategories();renderStats();renderRepeats();callScan('renderLearnInfo');updateUndoBtns()}
 function renderCalendar(){
   const y=viewMonth.getFullYear(),m=viewMonth.getMonth(),first=new Date(y,m,1),start=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate();
   document.getElementById('calendarMonth').textContent=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(viewMonth);
@@ -143,25 +144,29 @@ function saveEntry(){
   if(!Number.isFinite(amount)||amount<=0){alert('Bitte gib einen gültigen Betrag ein.');return}
   if(!categoryId){alert('Bitte wähle eine Kategorie.');return}if(!date){alert('Bitte wähle ein Datum.');return}
   const record={type:formType,amount,categoryId,storeId,title:title||cat(categoryId).name,date,notes};
+  const every=editingId===null?document.getElementById('repeat').value:'';
+  const rule=REPEAT_KINDS[every]?{id:'rep-'+Date.now(),every,start:date,next:1,type:formType,amount,categoryId,storeId,title:record.title,notes}:null;
+  if(rule&&dueCount(rule)>24&&!confirm('Seit dem Startdatum werden '+dueCount(rule)+' Buchungen nachgetragen. Stimmt das Datum?'))return;
   if(editingId===null||scanMeta)callScan('learnFrom',record);
   if(editingId!==null){const e=entries.find(x=>String(x.id)===String(editingId));if(e)Object.assign(e,record)}
   else{const id=Date.now();entries.unshift(scanMeta?{id,batch:id,...record}:{id,...record});if(scanMeta)rememberBon(id)}
-  selectedDate=date;viewMonth=parseDate(date);persist();resetForm();showView('calendar');renderCalendar();
+  let added=[];if(rule){repeats.push(rule);added=runRecurring()}
+  selectedDate=date;viewMonth=parseDate(date);persist();resetForm();showView('calendar');renderCalendar();if(added.length)showBooked(added);
 }
 function editEntry(id){
   const e=entries.find(x=>String(x.id)===String(id));if(!e)return;editingId=id;scanMeta=null;callScan('clearScanResult');callScan('hidePositions');formType=e.type;setType(e.type);
   document.getElementById('amount').value=e.amount;document.getElementById('category').value=e.categoryId;document.getElementById('store').value=e.storeId||'';
   document.getElementById('title').value=e.title||'';document.getElementById('date').value=e.date;document.getElementById('notes').value=e.notes||'';
-  document.getElementById('formTitle').textContent='Buchung bearbeiten';document.getElementById('cancelEdit').classList.remove('hidden');showView('add');
+  document.getElementById('repeatBox').classList.add('hidden');document.getElementById('formTitle').textContent='Buchung bearbeiten';document.getElementById('cancelEdit').classList.remove('hidden');showView('add');
 }
 function resetForm(){
   editingId=null;scanMeta=null;callScan('clearScanResult');callScan('hidePositions');formType='expense';document.getElementById('amount').value='';document.getElementById('title').value='';document.getElementById('notes').value='';
-  document.getElementById('date').value=selectedDate||toISO(new Date());document.getElementById('store').value='';document.getElementById('formTitle').textContent='Neue Buchung';
+  document.getElementById('date').value=selectedDate||toISO(new Date());document.getElementById('store').value='';document.getElementById('formTitle').textContent='Neue Buchung';document.getElementById('repeat').value='';document.getElementById('repeatBox').classList.remove('hidden');
   document.getElementById('cancelEdit').classList.add('hidden');document.getElementById('category').value='';setType('expense');
 }
 function deleteEntry(id){if(!confirm('Diese Buchung wirklich löschen?'))return;entries=entries.filter(e=>String(e.id)!==String(id));persist();renderAll()}
 function removeCategory(id){
-  if(entries.some(e=>e.categoryId===id)){alert('Diese Kategorie wird noch bei Buchungen verwendet. Ändere zuerst die betroffenen Buchungen.');return}
+  if(entries.concat(repeats).some(e=>e.categoryId===id)){alert('Diese Kategorie wird noch bei Buchungen verwendet. Ändere zuerst die betroffenen Buchungen.');return}
   if(confirm('Kategorie wirklich löschen?')){categories=categories.filter(c=>c.id!==id);persist();renderCategories();populateCategorySelect()}
 }
 function addStore(){
@@ -261,12 +266,12 @@ function onLogoFile(ev){
   im.src=url;
 }
 function removeStore(id){
-  if(entries.some(e=>e.storeId===id)){alert('Dieser Einkaufsort wird noch bei Buchungen verwendet. Ändere zuerst diese Buchungen.');return}
+  if(entries.concat(repeats).some(e=>e.storeId===id)){alert('Dieser Einkaufsort wird noch bei Buchungen verwendet. Ändere zuerst diese Buchungen.');return}
   if(confirm('Einkaufsort wirklich löschen?')){stores=stores.filter(s=>s.id!==id);persist();renderStores();populateStoreSelect()}
 }
 
 function exportData(){
-  const blob=new Blob([JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({version:5,catVersion:2,entries,categories,stores,learn,settings,repeats},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='haushaltsbuch_backup_'+toISO(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function importData(event){
@@ -281,9 +286,10 @@ function importData(event){
         if(Array.isArray(data.stores))stores=mergeStores(mergeStores(DEFAULT_STORES,stores),data.stores);
         if(data.settings&&typeof data.settings==='object')settings={webLogos:data.settings.webLogos!==false};
         if(data.learn&&typeof data.learn==='object')learn={storeCat:data.learn.storeCat||{},alias:data.learn.alias||{},word:data.learn.word||{},name:data.learn.name||{}};
+        if(Array.isArray(data.repeats))repeats=data.repeats;
       }else throw Error('Ungültiges Backup');
       if(!(data.catVersion>=2))migrateCatsData(entries,learn);
-      persist();renderAll();alert('Backup erfolgreich geladen.');
+      const added=runRecurring();persist();renderAll();alert('Backup erfolgreich geladen.');if(added.length)showBooked(added);
     }catch(e){alert('Die Datei ist kein gültiges Haushaltsbuch-Backup.')}
     event.target.value='';
   };
